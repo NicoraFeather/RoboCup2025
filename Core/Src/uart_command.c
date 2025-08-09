@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "C610.h"
 #include "usart.h"
 
 uint8_t src_complete_flag = 0;
@@ -153,9 +154,14 @@ void Task_Parse(uint32_t data)
         }
         Speaker_Active(state); //语音播报
         Speaker_Reset();
-        /****************
-        这里放置C610代码
-        ****************/
+        HAL_UART_Transmit(&huart2, "Speaker_Reset", 9, HAL_MAX_DELAY);
+        /****************/
+        //这里放置C610代码
+        if (direction == 0)
+            C610_Control_UART(0, 360); //初始化电机，左电机转360度
+        else
+            C610_Control_UART(1, 360); //初始化电机，右电机转360度
+        /****************/
     }
 }
 

@@ -30,7 +30,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函
         {
             i = 0;
             sprintf(PC_message, "pos_l:%d, pos_r%d\r\n", (int)actul_pos_l, (int)actul_pos_r);
-            HAL_UART_Transmit(&huart2, PC_message, strlen(PC_message), HAL_MAX_DELAY);
+            //HAL_UART_Transmit(&huart2, PC_message, strlen(PC_message), HAL_MAX_DELAY);
             //HAL_UART_Transmit(&huart2, "Hello, World!\r\n", 16, HAL_MAX_DELAY); //测试用
         }
     }

@@ -26,6 +26,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "C610.h"
 #include "src_control.h"
 /* USER CODE END Includes */
 
@@ -96,6 +97,7 @@ int main(void)
   MX_USART2_UART_Init();
   MX_CAN1_Init();
   MX_TIM6_Init();
+  MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
 
   Speaker_Reset(); //喇叭复位
@@ -103,6 +105,8 @@ int main(void)
   HAL_UART_Transmit(&huart2, "1s_Test", 8, HAL_MAX_DELAY);
   HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, 128);
   __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
+
+  C610_Init();
 
   HAL_TIM_Base_Start_IT(&GAP_TIM);
 

@@ -15,23 +15,73 @@ void Irrigation_Init(void)
     HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
 }
 
-void Pump_Task(_Pump_Derection_e Pump_Derection_e)
+void Pump_Task(_Pump_Derection_e Pump_Derection_e, uint8_t state)
 {
     if (Pump_Derection_e==PUMP_LEFT)
     {
-        HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
-        HAL_Delay(TIME_PUMP_TASK);
-        HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+        if (state == 1)
+        {
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+        }
+        else if (state == 2)
+        {
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+        }
+        else if (state == 3)
+        {
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_L_GPIO_Port,Relay_L_Pin);
+        }
     }
+
     else
     {
-        HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
-        HAL_Delay(TIME_PUMP_TASK);
-        HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+        if (state == 1)
+        {
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+        }
+        else if (state == 2)
+        {
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+        }
+        else if (state == 3)
+        {
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+            HAL_Delay(TIME_PUMP_TASK);
+            HAL_GPIO_TogglePin(Relay_R_GPIO_Port,Relay_R_Pin);
+        }
     }
-}
-
-void TelescopingPole_Task(void)
-{
-
 }

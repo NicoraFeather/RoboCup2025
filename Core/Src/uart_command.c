@@ -9,9 +9,13 @@
 
 #include "C610.h"
 #include "usart.h"
+#include "irrigation.h"
 
 uint8_t src_complete_flag = 0;
 uint8_t irrigation_complete_flag = 0;
+
+#define TIME_C610 3000   //C610完全到位的时间
+#define TIME_IRRIGATION 1000  //单次灌溉间隙的时间
 
 int crc32_check(uint8_t *frame, size_t data_len)
 {
@@ -155,13 +159,17 @@ void Task_Parse(uint32_t data)
         Speaker_Active(state); //语音播报
         Speaker_Reset();
         HAL_UART_Transmit(&huart2, "Speaker_Reset", 9, HAL_MAX_DELAY);
-        /****************/
-        //这里放置C610代码
+
+        C610_Control_UART(direction, 360); //初始化电机，左电机转360度
+        HAL_Delay(TIME_C610); // 等待完全伸出
         if (direction == 0)
-            C610_Control_UART(0, 360); //初始化电机，左电机转360度
+        {
+            Pump_Task(PUMP_LEFT, state);
+        }
         else
-            C610_Control_UART(1, 360); //初始化电机，右电机转360度
-        /****************/
+        {
+            Pump_Task(PUMP_RIGHT, state);
+        }
     }
 }
 

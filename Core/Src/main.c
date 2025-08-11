@@ -27,6 +27,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "C610.h"
+#include "irrigation.h"
 #include "src_control.h"
 /* USER CODE END Includes */
 
@@ -42,7 +43,7 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-
+//#define change_jug
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -100,11 +101,17 @@ int main(void)
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
 
+  Src_Reset(); //复位SRC
+
   Speaker_Reset(); //喇叭复位
 
-  HAL_UART_Transmit(&huart2, "1s_Test", 8, HAL_MAX_DELAY);
+  HAL_UART_Transmit(&huart2, "Ready", 8, HAL_MAX_DELAY);
   HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, 128);
   __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
+
+#ifdef change_jug
+  Irrigation_Init();
+#endif
 
   C610_Init();
 

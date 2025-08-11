@@ -13,7 +13,7 @@
 
 uint8_t src_complete_flag = 0;
 uint8_t irrigation_complete_flag = 0;
-
+uint8_t index_UART = 0; //用于记录是否到达B区域
 #define TIME_C610 3000   //C610完全到位的时间
 #define TIME_IRRIGATION 1000  //单次灌溉间隙的时间
 
@@ -28,7 +28,7 @@ int crc32_check(uint8_t *frame, size_t data_len)
     uint32_t calc_crc = crc32(frame, data_len + 1); // 计算 CRC，包含帧头和数据部分
     uint8_t message[32] = {0};
     sprintf(message, "%d", calc_crc);
-    HAL_UART_Transmit(&huart2, message, strlen(message), HAL_MAX_DELAY);
+    //HAL_UART_Transmit(&huart2, message, strlen(message), HAL_MAX_DELAY);
     if (calc_crc == recv_crc)
     {
         return 1;
@@ -49,7 +49,7 @@ void USART_Parse_Command(uint8_t * command)
             uint8_t Bool = crc32_check(command, 4);
             if (Bool == 1)
             {
-                HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
+                //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
                 //对取出的cmd进行小端序重排，得到一般的uint32_t 类型数据
                 uint32_t data = ((uint32_t)command[1 + 0] <<  0) |
                         ((uint32_t)command[1 + 1] <<  8) |
@@ -127,17 +127,11 @@ void Task_Parse(uint32_t data)
 
     else
     {
+        index_UART ++;
         uint8_t state = 0;
         uint8_t direction = 0; // 方向0为左，1为右
         //首先判断左右
-        if (data_array[1] == 0)
-        {
-            direction = 0;
-        }
-        else
-        {
-            direction = 1;
-        }
+        direction = data_array[1];
 
         //然后判断旱情程度
         if (data_array[2] == 0 && data_array[3] == 0)
@@ -157,10 +151,14 @@ void Task_Parse(uint32_t data)
             state = 0;
         }
         Speaker_Active(state); //语音播报
+        HAL_Delay(500);
         Speaker_Reset();
-        HAL_UART_Transmit(&huart2, "Speaker_Reset", 9, HAL_MAX_DELAY);
+        //HAL_UART_Transmit(&huart2, "Speaker_Reset", 9, HAL_MAX_DELAY);
+        if (index_UART <= 5) //如果是在A区域
+            C610_Control_UART(direction, -360-90); //初始化电机，左电机转360度
+        else //如果是在B区域
+            C610_Control_UART(direction, -360);
 
-        C610_Control_UART(direction, 360); //初始化电机，左电机转360度
         HAL_Delay(TIME_C610); // 等待完全伸出
         if (direction == 0)
         {
@@ -170,9 +168,15 @@ void Task_Parse(uint32_t data)
         {
             Pump_Task(PUMP_RIGHT, state);
         }
+        HAL_Delay(1000);
+        C610_Control_UART(direction, 0);
+        HAL_Delay(TIME_C610); // 等待完全伸出
+        HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY);
     }
 }
 
+
+//规定 0 无干旱，1 轻微干旱，2 一般干旱，3 严重干旱，4 识别成功
 /*
 
 B区data
@@ -224,7 +228,7 @@ CRC 1748E2AB
 
 
 /*下面是语音播报和C610的测试推导
-
+右一般
 11010000 00000000 00000000 00000000
 真正的uint32_t数据
 00000000 00000000 00000000 00001011
@@ -234,4 +238,26 @@ CRC 1748E2AB
 CRC A7 32 6E 09
 再次小端重排
 2B 0B 00 00 00 09 6E 32 A7 2A
+
+左轻微
+10000000 00000000 00000000 00000000
+真正的uint32_t数据
+00000000 00000000 00000000 00000001
+// 即0x00000001
+小端重排
+2B 01 00 00 00
+CRC C8 8F 8E 6D
+再次小端重排
+2B 01 00 00 00 6D 8E 8F C8 2A
+
+左严重
+10110000 00000000 00000000 00000000
+真正的uint32_t数据
+00000000 00000000 00000000 00001101
+// 即0x0000000D
+小端重排
+2B 0D 00 00 00
+CRC 82 59 31 D5
+再次小端重排
+2B 0D 00 00 00 D5 31 59 82 2A
 */

@@ -124,3 +124,17 @@ void Src_Change_Color(uint8_t region, uint8_t num, uint8_t state)
     }
 }
 
+void Src_Reset()
+{
+    uint8_t command[50] = {0};
+    for (uint8_t i = 0; i < 18; i ++)
+    {
+        sprintf(command,"n%d.bco=WHITE\xFF\xFF\xFF", i);
+        HAL_UART_Transmit(&huart1, command, strlen(command), HAL_MAX_DELAY);
+    }
+    for (uint8_t i = 0; i < 18; i ++)
+    {
+        sprintf(command,"n%d.pco=WHITE\xFF\xFF\xFF", i);
+        HAL_UART_Transmit(&huart1, command, strlen(command), HAL_MAX_DELAY);
+    }
+}

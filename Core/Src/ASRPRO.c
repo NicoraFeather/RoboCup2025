@@ -25,13 +25,13 @@ void Speaker_Active(uint8_t state)
     {
         HAL_GPIO_WritePin(Speak_0_GPIO_Port, Speak_0_Pin, GPIO_PIN_RESET);
         HAL_GPIO_WritePin(Speak_1_GPIO_Port, Speak_1_Pin, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(Speak_2_GPIO_Port, Speak_2_Pin, GPIO_PIN_SET);
+        HAL_GPIO_WritePin(Speak_2_GPIO_Port, Speak_2_Pin, GPIO_PIN_RESET);
     }
     else if (state == 1) //轻微干旱
     {
         HAL_GPIO_WritePin(Speak_0_GPIO_Port, Speak_0_Pin, GPIO_PIN_RESET);
         HAL_GPIO_WritePin(Speak_1_GPIO_Port, Speak_1_Pin, GPIO_PIN_RESET);
-        HAL_GPIO_WritePin(Speak_2_GPIO_Port, Speak_2_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(Speak_2_GPIO_Port, Speak_2_Pin, GPIO_PIN_SET);
     }
     else if (state == 2) //一般干旱
     {

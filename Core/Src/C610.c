@@ -27,13 +27,16 @@ void C610_Control_can(int Current_l, int Current_r)
 /**
  * 花1500ms时间进行初始化
  */
+const uint8_t message1[25] = "motoron 1 2";
+const uint8_t message2[25] = "multiposcfg 1 100";
+const uint8_t message3[25] = "multiposctrl 2 100";
 void C610_Init(void)
 {
     HAL_UART_Transmit(&huart3, "motoron 1 2", 11, HAL_MAX_DELAY);
     HAL_Delay(500);
-    HAL_UART_Transmit(&huart3, "multiposcfg 1 50", 16, HAL_MAX_DELAY);
+    HAL_UART_Transmit(&huart3, "multiposcfg 1 100", 17, HAL_MAX_DELAY);
     HAL_Delay(500);
-    HAL_UART_Transmit(&huart3, "multiposcfg 2 50", 16, HAL_MAX_DELAY);
+    HAL_UART_Transmit(&huart3, "multiposcfg 2 100", 17, HAL_MAX_DELAY);
     HAL_Delay(500);
 }
 

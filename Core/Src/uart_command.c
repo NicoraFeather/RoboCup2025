@@ -14,7 +14,7 @@
 uint8_t src_complete_flag = 0;
 uint8_t irrigation_complete_flag = 0;
 uint8_t index_UART = 0; //用于记录是否到达B区域
-#define TIME_C610 3000   //C610完全到位的时间
+#define TIME_C610 1600  //C610完全到位的时间
 #define TIME_IRRIGATION 1000  //单次灌溉间隙的时间
 
 int crc32_check(uint8_t *frame, size_t data_len)
@@ -151,7 +151,7 @@ void Task_Parse(uint32_t data)
             state = 0;
         }
         Speaker_Active(state); //语音播报
-        HAL_Delay(500);
+        HAL_Delay(250);
         Speaker_Reset();
         //HAL_UART_Transmit(&huart2, "Speaker_Reset", 9, HAL_MAX_DELAY);
         if (index_UART <= 5) //如果是在A区域
@@ -170,7 +170,7 @@ void Task_Parse(uint32_t data)
         }
         HAL_Delay(1000);
         C610_Control_UART(direction, 0);
-        HAL_Delay(TIME_C610); // 等待完全伸出
+        HAL_Delay(TIME_C610 - 500); // 等待完全伸出
         HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY);
     }
 }

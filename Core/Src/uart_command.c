@@ -13,7 +13,6 @@
 
 uint8_t src_complete_flag = 0;
 uint8_t irrigation_complete_flag = 0;
-uint8_t index_UART = 0; //用于记录是否到达B区域
 #define TIME_C610 1600  //C610完全到位的时间
 #define TIME_IRRIGATION 1000  //单次灌溉间隙的时间
 
@@ -43,25 +42,31 @@ void USART_Parse_Command(uint8_t * command)
 {
     if (command[0] == '+')
     {
-        if (command[9] == '*')
+        if (command[17] == '*')
         {
             //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
-            uint8_t Bool = crc32_check(command, 4);
+            uint8_t Bool = crc32_check(command, 12);
             if (Bool == 1)
             {
-                //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
+                HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
                 //对取出的cmd进行小端序重排，得到一般的uint32_t 类型数据
                 uint32_t data = ((uint32_t)command[1 + 0] <<  0) |
                         ((uint32_t)command[1 + 1] <<  8) |
                         ((uint32_t)command[1 + 2] << 16) |
                         ((uint32_t)command[1 + 3] << 24);
-                Task_Parse(data);
+
+                // 解析紧跟的float[2]数据
+                float float_data[2];
+                memcpy(&float_data[0], &command[5], sizeof(float));
+                memcpy(&float_data[1], &command[9], sizeof(float));
+
+                Task_Parse(data, float_data);
             }
         }
     }
 }
 
-void Task_Parse(uint32_t data)
+void Task_Parse(uint32_t data, float distance_data[2])
 {
     uint8_t data_array[32] = {0}; // 用于存储解析后的数据
     for (int i = 0; i < 32; ++i) {
@@ -127,12 +132,30 @@ void Task_Parse(uint32_t data)
 
     else
     {
-        index_UART ++;
+        int distance  = 0;
+        int distance_time = 0;
         uint8_t state = 0;
         uint8_t direction = 0; // 方向0为左，1为右
-        //首先判断左右
-        direction = data_array[1];
-
+        //首先判断左右并且解算距离
+        if (data_array[1] == 0)
+        {
+            direction = 0;
+            distance =(int) ((distance_data[0] * 100 - 19) / 17.27 * 360);
+        }
+        else
+        {
+            direction = 1;
+            distance =(int) ((distance_data[1] * 100 - 19) / 17.27 * 360);
+        }
+        //对距离进行限位防止脱齿和反转
+        if (distance < 0)
+        {
+            distance = 0; // 如果计算出的距离小于0，则设置为0
+        }
+        if (distance > 420)
+        {
+            distance = 420;
+        }
         //然后判断旱情程度
         if (data_array[2] == 0 && data_array[3] == 0)
         {
@@ -150,27 +173,28 @@ void Task_Parse(uint32_t data)
         {
             state = 0;
         }
-        Speaker_Active(state); //语音播报
+        //然后计算距离对应的时间
+        distance_time = TIME_C610/360*distance;
+        //语音播报
+        Speaker_Active(state);
         HAL_Delay(250);
         Speaker_Reset();
         //HAL_UART_Transmit(&huart2, "Speaker_Reset", 9, HAL_MAX_DELAY);
-        if (index_UART <= 5) //如果是在A区域
-            C610_Control_UART(direction, -360-90); //初始化电机，左电机转360度
-        else //如果是在B区域
-            C610_Control_UART(direction, -360);
+        //C610控制
+        C610_Control_UART(direction, -distance);
+        HAL_Delay(distance_time); // 等待完全伸出
 
-        HAL_Delay(TIME_C610); // 等待完全伸出
-        if (direction == 0)
-        {
-            Pump_Task(PUMP_LEFT, state);
-        }
-        else
-        {
-            Pump_Task(PUMP_RIGHT, state);
-        }
+        // if (direction == 0)
+        // {
+        //     Pump_Task(PUMP_LEFT, state);
+        // }
+        // else
+        // {
+        //     Pump_Task(PUMP_RIGHT, state);
+        // }
         HAL_Delay(1000);
         C610_Control_UART(direction, 0);
-        HAL_Delay(TIME_C610 - 500); // 等待完全伸出
+        HAL_Delay(distance_time - 500); // 等待完全伸出
         HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY);
     }
 }
@@ -261,3 +285,18 @@ CRC 82 59 31 D5
 再次小端重排
 2B 0D 00 00 00 D5 31 59 82 2A
 */
+
+
+/*下面进行包含距离的手动解算
+小端重排
+2B 0D 00 00 00 EC 51 B8 3E EC 51 B8 3E
+CRC 60 93 75 F4
+再次小端重排
+2B 0D 00 00 00 EC 51 B8 3E EC 51 B8 3E F4 75 93 60 2A
+
+
+2B 0D 00 00 00 71 3D 8A 3E 71 3D 8A 3E
+CRC 32250BAF
+再次小端重排
+2B 0D 00 00 00 71 3D 8A 3E 71 3D 8A 3E AF 0B 25 32 2A
+ **/

@@ -8,5 +8,5 @@
 #include "main.h"
 void USART_Parse_Command(uint8_t * command);
 int crc32_check(uint8_t *frame, size_t data_len);
-void Task_Parse(uint32_t data);
+void Task_Parse(uint32_t data, float distance_data[2]);
 #endif //UART_COMMAND_H

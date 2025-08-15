@@ -155,13 +155,13 @@ void Task_Parse(uint32_t data)
         Speaker_Reset();
         //HAL_UART_Transmit(&huart2, "Speaker_Reset", 9, HAL_MAX_DELAY);
         if (index_UART <= 5) //如果是在A区域
-            C610_Control_UART(direction, -360); //初始化电机，左电机转360度
+            C610_Control_UART(direction, -290); //初始化电机，左电机转360度
         else //如果是在B区域
         {
             if (direction == 1)
-                C610_Control_UART(direction, -360);
+                C610_Control_UART(direction, -290);
             else
-                C610_Control_UART(direction, -300);
+                C610_Control_UART(direction, -290);
         }
 
         HAL_Delay(TIME_C610); // 等待完全伸出

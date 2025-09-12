@@ -75,6 +75,9 @@ void Task_Parse(uint32_t data)
 
     if (data_array[0] == 0) //执行屏幕显示操作
     {
+        Speaker_Active(4);
+        HAL_Delay(10);
+        Speaker_Reset();
         //HAL_UART_Transmit(&huart2, data_array, sizeof(data_array), HAL_MAX_DELAY);
         //第1和2位来判断区域类别
         uint8_t region = 'B';

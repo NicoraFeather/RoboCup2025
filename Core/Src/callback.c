@@ -17,6 +17,8 @@ uint8_t rxData[8];
 float actul_pos_l, actul_speed_l, actul_cur_l;
 float actul_pos_r, actul_speed_r, actul_cur_r;
 
+uint8_t uartflag = 0;
+
 extern DMA_HandleTypeDef hdma_usart2_rx;
 extern uint8_t NUC_Uart_Rx_Buff[128]; //接收串口2的数据缓存数组
 
@@ -25,12 +27,16 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函
     if (htim->Instance == GAP_TIM.Instance) //1ms间隔定时器中断，计算速度、调整速度、发送参数
     {
         i++;
-        if (i >= 1000)
+        if (i >= 10)
         {
             i = 0;
+            if (uartflag == 0)
+            {
+                HAL_UART_Transmit(&huart2, "Hello, World!\r\n", 16, HAL_MAX_DELAY); //测试用
+            }
             //sprintf(PC_message, "pos_l:%d, pos_r%d\r\n", (int)actul_pos_l, (int)actul_pos_r);
             //HAL_UART_Transmit(&huart2, PC_message, strlen(PC_message), HAL_MAX_DELAY);
-            //HAL_UART_Transmit(&huart2, "Hello, World!\r\n", 16, HAL_MAX_DELAY); //测试用
+
         }
     }
 }
@@ -64,22 +70,5 @@ CAN_RxHeaderTypeDef rxHeader;
 // 接收中断回调函数
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-    if (hcan->Instance == CAN1)
-    {
-        HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
-        if (rxHeader.StdId == 0x201) // 1号电调反馈报文id
-        {
-            // 大疆C610通信协议举例
-            actul_pos_l = (rxData[0] << 8) | rxData[1];
-            actul_speed_l = (int16_t)(rxData[2] << 8) | rxData[3];
-            actul_cur_l = (rxData[4] << 8) | rxData[5];
-        }
-
-        else if (rxHeader.StdId == 0x202)
-        {
-            actul_pos_r = (rxData[0] << 8) | rxData[1];
-            actul_speed_r = (int16_t)(rxData[2] << 8) | rxData[3];
-            actul_cur_r = (rxData[4] << 8) | rxData[5];
-        }
-    }
+        uartflag = 1;
 }

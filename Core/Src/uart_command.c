@@ -11,11 +11,13 @@
 #include "usart.h"
 #include "irrigation.h"
 
+#define TIME_C610 1600  //C610完全到位的时间
+#define TIME_IRRIGATION 1000  //单次灌溉间隙的时间
+
 uint8_t src_complete_flag = 0;
 uint8_t irrigation_complete_flag = 0;
 uint8_t index_UART = 0; //用于记录是否到达B区域
-#define TIME_C610 1600  //C610完全到位的时间
-#define TIME_IRRIGATION 1000  //单次灌溉间隙的时间
+ultrasonic_uart_t Ultrasonic_t;
 
 int crc32_check(uint8_t *frame, size_t data_len)
 {
@@ -37,6 +39,25 @@ int crc32_check(uint8_t *frame, size_t data_len)
     {
         return 0;
     }
+}
+
+void USART_Parse_Message(uint8_t *data)
+{
+    uint16_t sum = 0;
+    for (uint8_t i = 0; i < 9; i++)
+        sum += data[i];
+    sum =(uint8_t) (sum & 0x00FF);
+
+    if (data[0] != 0xFF)           /* 帧头检查 */
+        return;
+
+    if (data[9] != sum)
+        return;                      /* 校验失败 */
+
+    Ultrasonic_t.ch1 = (data[1] << 8) | data[2];
+    Ultrasonic_t.ch2 = (data[3] << 8) | data[4];
+    Ultrasonic_t.ch3 = (data[5] << 8) | data[6];
+    Ultrasonic_t.ch4 = (data[7] << 8) | data[8];
 }
 
 void USART_Parse_Command(uint8_t * command)

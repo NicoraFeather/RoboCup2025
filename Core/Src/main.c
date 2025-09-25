@@ -29,6 +29,7 @@
 #include "C610.h"
 #include "irrigation.h"
 #include "src_control.h"
+#include "can_fifo.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -49,8 +50,9 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-extern DMA_HandleTypeDef hdma_usart2_rx;
-uint8_t NUC_Uart_Rx_Buff[128] = {0}; //接收串口2的数据缓存数组
+extern DMA_HandleTypeDef hdma_usart2_rx, hdma_uart5_rx;
+uint8_t NUC_Uart_Rx_Buff[LARGE_SIZE] = {0}; //接收串口2的数据缓存数组
+uint8_t Ultrasonic_Rx_Buff[SMALL_SIZE] = {0}; //接收串口5的数据缓存数组
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -99,22 +101,27 @@ int main(void)
   MX_CAN1_Init();
   MX_TIM6_Init();
   MX_USART3_UART_Init();
+  MX_UART5_Init();
+  MX_CAN2_Init();
   /* USER CODE BEGIN 2 */
+//
+//   Src_Reset(); //复位SRC
+//
+//   Speaker_Reset(); //喇叭复位
+//
+//   HAL_UART_Transmit(&huart2, "Ready", 8, HAL_MAX_DELAY);
+//   HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
+//   __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
+//
+//   HAL_UARTEx_ReceiveToIdle_DMA(&huart5, Ultrasonic_Rx_Buff, SMALL_SIZE);
+//   __HAL_DMA_DISABLE_IT(&hdma_uart5_rx, DMA_IT_HT);
+//
+// #ifdef change_jug
+//   Irrigation_Init();
+// #endif
 
-  Src_Reset(); //复位SRC
-
-  Speaker_Reset(); //喇叭复位
-
-  HAL_UART_Transmit(&huart2, "Ready", 8, HAL_MAX_DELAY);
-  HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, 128);
-  __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
-
-#ifdef change_jug
-  Irrigation_Init();
-#endif
-
-  C610_Init();
-
+  //C610_Init();
+ // MX_CAN_StartWithIT(&hcan2);
   HAL_TIM_Base_Start_IT(&GAP_TIM);
 
   /* USER CODE END 2 */

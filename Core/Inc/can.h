@@ -34,11 +34,23 @@ extern "C" {
 
 extern CAN_HandleTypeDef hcan1;
 
+extern CAN_HandleTypeDef hcan2;
+
 /* USER CODE BEGIN Private defines */
-  void CAN_SendMessage(CAN_HandleTypeDef *hcan, uint16_t ID, uint8_t *DataBuff, uint8_t Len);
+typedef enum {
+    CAN_TX_OK      = 0,
+    CAN_TX_BUSY    = 1,
+    CAN_TX_FAIL    = 2
+  } CanTxResult_e;
+
+CanTxResult_e CAN_SendMessage(CAN_HandleTypeDef *hcan,
+                              uint16_t ID,
+                              const uint8_t *DataBuff,
+                              uint8_t Len);
 /* USER CODE END Private defines */
 
 void MX_CAN1_Init(void);
+void MX_CAN2_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 

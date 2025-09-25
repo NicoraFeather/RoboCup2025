@@ -39,6 +39,8 @@ extern "C" {
 #include "src_control.h"
 #include "crcLib.h"
 #include "ASRPRO.h"
+#include "string.h"
+#include "stdio.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
@@ -76,7 +78,9 @@ void Error_Handler(void);
 #define Speak_2_GPIO_Port GPIOF
 
 /* USER CODE BEGIN Private defines */
-
+#define SMALL_SIZE 32
+#define MID_SIZE 64
+#define LARGE_SIZE 128
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

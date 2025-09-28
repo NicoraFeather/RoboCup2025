@@ -41,23 +41,24 @@ int crc32_check(uint8_t *frame, size_t data_len)
     }
 }
 
-void USART_Parse_Message(uint8_t *data)
+void USART_Parse_Message(uint8_t *command)
 {
     uint16_t sum = 0;
     for (uint8_t i = 0; i < 9; i++)
-        sum += data[i];
+        sum += command[i];
     sum =(uint8_t) (sum & 0x00FF);
 
-    if (data[0] != 0xFF)           /* 帧头检查 */
+    if (command[0] != 0xFF)           /* 帧头检查 */
         return;
 
-    if (data[9] != sum)
+    if (command[9] != sum)
         return;                      /* 校验失败 */
 
-    Ultrasonic_t.ch1 = (data[1] << 8) | data[2];
-    Ultrasonic_t.ch2 = (data[3] << 8) | data[4];
-    Ultrasonic_t.ch3 = (data[5] << 8) | data[6];
-    Ultrasonic_t.ch4 = (data[7] << 8) | data[8];
+
+    Ultrasonic_t.ch1 = (command[1] << 8) | command[2];
+    Ultrasonic_t.ch2 = (command[3] << 8) | command[4];
+    Ultrasonic_t.ch3 = (command[5] << 8) | command[6];
+    Ultrasonic_t.ch4 = (command[7] << 8) | command[8];
 }
 
 void USART_Parse_Command(uint8_t * command)

@@ -11,34 +11,44 @@
 #include "tim.h"
 #include "can_fifo.h"
 
-int i = 0; // 时间计数变量
-uint8_t PC_message[100] = ""; // 用于存储发送给上位机的消息
-uint8_t rxData[8];
-float actul_pos_l, actul_speed_l, actul_cur_l;
-float actul_pos_r, actul_speed_r, actul_cur_r;
-
-uint8_t uartflag = 0;
-
-extern DMA_HandleTypeDef hdma_usart2_rx, hdma_uart5_rx;
+extern DMA_HandleTypeDef hdma_uart5_rx;
+extern DMA_HandleTypeDef hdma_usart2_rx;
 extern uint8_t NUC_Uart_Rx_Buff[LARGE_SIZE]; //接收串口2的数据缓存数组
-extern uint8_t Ultrasonic_Rx_Buff[SMALL_SIZE]; //接收串口5的数据缓存数组
+extern uint8_t Ultrasonic_Rx_Buff[LARGE_SIZE]; //接收串口5的数据缓存数组
+extern ultrasonic_uart_t Ultrasonic_t;
+
+int i = 0; // 时间计数变量
+
+static void Ultrasonic_PutOne(uint16_t value, uint32_t id)
+{
+    uint8_t buf[8] = {0};
+    buf[0] = value & 0xFF;      // 低字节
+    buf[1] = (value >> 8) & 0xFF; // 高字节
+
+    CanTxFifo_Put(id, buf, 8);
+}
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函数
 {
     if (htim->Instance == GAP_TIM.Instance) //1ms间隔定时器中断，计算速度、调整速度、发送参数
     {
         i++;
-        if (i >= 100)
+        if (i >= 300)
         {
             i = 0;
-            // uint8_t msg[8] = {0x30,0x40,0x50};
-            // // for (uint8_t j = 0; j < 4; j++)
-            // //     CanTxFifo_Put(0x030 + i, msg, 8);
-            // CAN_SendMessage(&hcan2, 0x60, msg, 8);
 
-            uint8_t test[64] = {0};
-            sprintf(test, "Hello World!\r\n");
-            HAL_UART_Transmit(&huart2, test, strlen(test), HAL_MAX_DELAY);
+            uint8_t msg[128] = "OK";
+            HAL_UART_Transmit(&huart5, msg, strlen(msg), HAL_MAX_DELAY);
+
+            sprintf(msg, "%d %d %d %d\r\n", Ultrasonic_t.ch1, Ultrasonic_t.ch2, Ultrasonic_t.ch3, Ultrasonic_t.ch4);
+            HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
+
+            // Ultrasonic_PutOne(Ultrasonic_t.ch1, 0x040);
+            // Ultrasonic_PutOne(Ultrasonic_t.ch2, 0x041);
+            // Ultrasonic_PutOne(Ultrasonic_t.ch3, 0x042);
+            // Ultrasonic_PutOne(Ultrasonic_t.ch4, 0x043);
+            //
+            // CAN_SendFromFifo(&hcan1);
 
         }
     }
@@ -46,26 +56,27 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函
 
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 {
+    if (huart->Instance == UART5)
+    {
+        USART_Parse_Message(Ultrasonic_Rx_Buff);
+
+        HAL_UARTEx_ReceiveToIdle_DMA(&huart5, Ultrasonic_Rx_Buff, 128);
+        __HAL_DMA_DISABLE_IT(&hdma_uart5_rx, DMA_IT_HT);
+    }
     if (huart->Instance == USART2)
     {
-        HAL_UART_Transmit(&huart2, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY); //回显接收到的命令
+        //HAL_UART_Transmit(&huart2, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY); //回显接收到的命令
         USART_Parse_Command(NUC_Uart_Rx_Buff);
 
         HAL_UARTEx_ReceiveToIdle_DMA(huart, NUC_Uart_Rx_Buff, LARGE_SIZE);
         __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
     }
-    if (huart->Instance == UART5)
-    {
-        USART_Parse_Command(Ultrasonic_Rx_Buff);
 
-        HAL_UARTEx_ReceiveToIdle_DMA(&huart5, Ultrasonic_Rx_Buff, 128);
-        __HAL_DMA_DISABLE_IT(&hdma_uart5_rx, DMA_IT_HT);
-    }
 }
 
 // 定义为全局变量方便调用
 /*定义CAN接收头信息*/
-CAN_RxHeaderTypeDef rxHeader;
+//CAN_RxHeaderTypeDef rxHeader;
 /*
   uint32_t StdId;   // 标准标识符
   uint32_t ExtId;   // 扩展标识符

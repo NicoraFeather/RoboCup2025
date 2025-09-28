@@ -46,12 +46,11 @@ void CAN_SendFromFifo(CAN_HandleTypeDef *hcan)
     }
 }
 
-/* 在 MX_CAN_Init() 之后加三行即可 */
 void MX_CAN_StartWithIT(CAN_HandleTypeDef *hcan) //开启CAN并开启CAN中断
 {
-    g_hcan = hcan; /* 保存全局句柄 */
-    HAL_CAN_Start(hcan);
-    __HAL_CAN_ENABLE_IT(hcan, CAN_IT_TX_MAILBOX_EMPTY); /* 关键！ */
+    memset(&g_canTxFifo, 0, sizeof(g_canTxFifo));
+    HAL_CAN_ActivateNotification(hcan, CAN_IT_TX_MAILBOX_EMPTY);
+
 }
 
 //只要任意一个发送完毕中断触发，立即塞消息

@@ -59,6 +59,7 @@ void USART_Parse_Message(uint8_t *command)
     Ultrasonic_t.ch2 = (command[3] << 8) | command[4];
     Ultrasonic_t.ch3 = (command[5] << 8) | command[6];
     Ultrasonic_t.ch4 = (command[7] << 8) | command[8];
+
 }
 
 void USART_Parse_Command(uint8_t * command)

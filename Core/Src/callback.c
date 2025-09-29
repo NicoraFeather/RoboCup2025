@@ -19,13 +19,11 @@ extern ultrasonic_uart_t Ultrasonic_t;
 
 int i = 0; // 时间计数变量
 
-static void Ultrasonic_PutOne(uint16_t value, uint32_t id)
+void Float_PutOne(float val, uint32_t id)
 {
     uint8_t buf[8] = {0};
-    buf[0] = value & 0xFF;      // 低字节
-    buf[1] = (value >> 8) & 0xFF; // 高字节
-
-    CanTxFifo_Put(id, buf, 8);
+    memcpy(buf, &val, 4);          // IEEE-754 小端
+    CanTxFifo_Put(id, buf, 8);     // DLC=4
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函数
@@ -33,24 +31,24 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函
     if (htim->Instance == GAP_TIM.Instance) //1ms间隔定时器中断，计算速度、调整速度、发送参数
     {
         i++;
-        if (i >= 300)
+        if (i >= 50)
         {
             i = 0;
 
-            uint8_t msg[128] = "OK";
+            uint8_t msg[128] = "Ultrasonic";
             HAL_UART_Transmit(&huart5, msg, strlen(msg), HAL_MAX_DELAY);
 
             sprintf(msg, "%d %d %d %d\r\n", Ultrasonic_t.ch1, Ultrasonic_t.ch2, Ultrasonic_t.ch3, Ultrasonic_t.ch4);
             HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
 
-            // Ultrasonic_PutOne(Ultrasonic_t.ch1, 0x040);
-            // Ultrasonic_PutOne(Ultrasonic_t.ch2, 0x041);
-            // Ultrasonic_PutOne(Ultrasonic_t.ch3, 0x042);
-            // Ultrasonic_PutOne(Ultrasonic_t.ch4, 0x043);
-            //
-            // CAN_SendFromFifo(&hcan1);
-
+            Float_PutOne(Ultrasonic_t.ch1 * 0.001f, 0x040);
+            Float_PutOne(Ultrasonic_t.ch2 * 0.001f, 0x041);
+            Float_PutOne(Ultrasonic_t.ch3 * 0.001f, 0x042);
+            Float_PutOne(Ultrasonic_t.ch4 * 0.001f, 0x043);
         }
+
+        CAN_SendFromFifo(&hcan1);
+
     }
 }
 
@@ -68,7 +66,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
         //HAL_UART_Transmit(&huart2, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY); //回显接收到的命令
         USART_Parse_Command(NUC_Uart_Rx_Buff);
 
-        HAL_UARTEx_ReceiveToIdle_DMA(huart, NUC_Uart_Rx_Buff, LARGE_SIZE);
+        HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
         __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
     }
 

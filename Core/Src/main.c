@@ -117,7 +117,7 @@ int main(void)
    HAL_UARTEx_ReceiveToIdle_DMA(&huart5, Ultrasonic_Rx_Buff, LARGE_SIZE);
    __HAL_DMA_DISABLE_IT(&hdma_uart5_rx, DMA_IT_HT);
 
-  uint8_t msg[128] = "OK";
+  uint8_t msg[128] = "Ultrasonic";
   HAL_UART_Transmit(&huart5, msg, strlen(msg), HAL_MAX_DELAY);
 //
 // #ifdef change_jug

@@ -19,6 +19,10 @@ void Speaker_Reset(void)
     HAL_GPIO_WritePin(Speak_2_GPIO_Port, Speak_2_Pin, GPIO_PIN_RESET);
 }
 
+/**
+ * 语音播报函数
+ * @param state 干旱状况或其他状态
+ */
 void Speaker_Active(uint8_t state)
 {
     if (state == 0) //无干旱

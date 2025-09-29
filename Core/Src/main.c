@@ -55,6 +55,8 @@ extern DMA_HandleTypeDef hdma_usart2_rx;
 
 uint8_t Ultrasonic_Rx_Buff[LARGE_SIZE]; //接收串口5的数据缓存数组
 uint8_t NUC_Uart_Rx_Buff[LARGE_SIZE]; //接收串口2的数据缓存数组
+
+uint8_t Task_Flag = 0; //串口命令解析函数标志位
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -108,7 +110,7 @@ int main(void)
 //
 //   Src_Reset(); //复位SRC
 //
-//   Speaker_Reset(); //喇叭复位
+ //  Speaker_Reset(); //喇叭复位
 //
 //   HAL_UART_Transmit(&huart2, "Ready", 8, HAL_MAX_DELAY);
    HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
@@ -124,8 +126,8 @@ int main(void)
 //   Irrigation_Init();
 // #endif
 
-  //C610_Init();
- // MX_CAN_StartWithIT(&hcan1);
+  C610_Init();
+  MX_CAN_StartWithIT(&hcan1);
   HAL_TIM_Base_Start_IT(&GAP_TIM);
 
   /* USER CODE END 2 */
@@ -134,6 +136,11 @@ int main(void)
   /* USER CODE BEGIN WHILE */
     while (1)
     {
+      if (Task_Flag == 1)
+      {
+        Task_Flag = 0;
+        USART_Parse_Command(NUC_Uart_Rx_Buff); //解析上位机消息并执行指令
+      }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

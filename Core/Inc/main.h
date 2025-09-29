@@ -45,6 +45,13 @@ extern "C" {
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
+typedef enum
+{
+    DROUGHT_LIGHT = 1,  // 轻微干旱
+    DROUGHT_MODERATE,   // 一般干旱
+    DROUGHT_SEVERE,     // 严重干旱
+    DROUGHT_NULL        // 无干旱
+} DroughtLevel_e;
 
 /* USER CODE END ET */
 

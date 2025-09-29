@@ -19,6 +19,13 @@ uint8_t irrigation_complete_flag = 0;
 uint8_t index_UART = 0; //用于记录是否到达B区域
 ultrasonic_uart_t Ultrasonic_t;
 
+/**
+ * CRC32校验函数
+ * @param frame 原始数据
+ * @param data_len 原始帧的data字节数
+ * @return 通过返回1，不通过返回0
+ * @note 关于究竟算不算帧头，需要在本函数更改
+ */
 int crc32_check(uint8_t *frame, size_t data_len)
 {
     // 取出帧尾前的 4 字节 CRC（小端序）
@@ -30,7 +37,7 @@ int crc32_check(uint8_t *frame, size_t data_len)
     uint32_t calc_crc = crc32(frame, data_len + 1); // 计算 CRC，包含帧头和数据部分
     uint8_t message[32] = {0};
     sprintf(message, "%d", calc_crc);
-    //HAL_UART_Transmit(&huart2, message, strlen(message), HAL_MAX_DELAY);
+    //HAL_UART_Transmit(&huart2, message, strlen(message), HAL_MAX_DELAY); //调试用
     if (calc_crc == recv_crc)
     {
         return 1;
@@ -41,43 +48,52 @@ int crc32_check(uint8_t *frame, size_t data_len)
     }
 }
 
-void USART_Parse_Message(uint8_t *command)
+/**
+ * 超声波数据解析函数
+ * @param data 超声波返回数值
+ * @note 超声波数据帧的格式是head+data+sum
+ */
+void USART_Parse_Message(uint8_t *data)
 {
     uint16_t sum = 0;
     for (uint8_t i = 0; i < 9; i++)
-        sum += command[i];
+        sum += data[i];
     sum =(uint8_t) (sum & 0x00FF);
 
-    if (command[0] != 0xFF)           /* 帧头检查 */
+    if (data[0] != 0xFF)           // 帧头检查
         return;
 
-    if (command[9] != sum)
-        return;                      /* 校验失败 */
+    if (data[9] != sum)
+        return;                      // 校验失败
 
-
-    Ultrasonic_t.ch1 = (command[1] << 8) | command[2];
-    Ultrasonic_t.ch2 = (command[3] << 8) | command[4];
-    Ultrasonic_t.ch3 = (command[5] << 8) | command[6];
-    Ultrasonic_t.ch4 = (command[7] << 8) | command[8];
-
+    Ultrasonic_t.ch1 = (data[1] << 8) | data[2];
+    Ultrasonic_t.ch2 = (data[3] << 8) | data[4];
+    Ultrasonic_t.ch3 = (data[5] << 8) | data[6];
+    Ultrasonic_t.ch4 = (data[7] << 8) | data[8];
 }
 
+/**
+ * 解析上位机发送的消息
+ * @param command 上位机发送的消息
+ */
 void USART_Parse_Command(uint8_t * command)
 {
-    if (command[0] == '+')
+    if (command[0] == '+') //帧头检查
     {
-        if (command[9] == '*')
+        if (command[9] == '*') //帧尾检查
         {
-            //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
+            //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY); //测试用
             uint8_t Bool = crc32_check(command, 4);
             if (Bool == 1)
             {
                 //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
                 //对取出的cmd进行小端序重排，得到一般的uint32_t 类型数据
-                uint32_t data = ((uint32_t)command[1 + 0] <<  0) |
-                        ((uint32_t)command[1 + 1] <<  8) |
-                        ((uint32_t)command[1 + 2] << 16) |
-                        ((uint32_t)command[1 + 3] << 24);
+                uint32_t data;
+                memcpy(&data, command + 1, 4); //取出32位数据
+                // = ((uint32_t)command[1 + 0] <<  0) |
+                //         ((uint32_t)command[1 + 1] <<  8) |
+                //         ((uint32_t)command[1 + 2] << 16) |
+                //         ((uint32_t)command[1 + 3] << 24);
                 Task_Parse(data);
             }
         }
@@ -87,8 +103,9 @@ void USART_Parse_Command(uint8_t * command)
 void Task_Parse(uint32_t data)
 {
     uint8_t data_array[32] = {0}; // 用于存储解析后的数据
-    for (int i = 0; i < 32; ++i) {
-        data_array[i] = (data >> i) & 1u;   // 从最低位开始存储
+    for (int i = 0; i < 32; ++i)
+    {
+        data_array[i] = (data >> i) & 1u;   // 从最低位开始存储，将32位数据拆成0和1，方便理解，虽然用位运算更快
     }
 
     // for (int i = 0; i < 32; ++i) {
@@ -98,11 +115,12 @@ void Task_Parse(uint32_t data)
 
     if (data_array[0] == 0) //执行屏幕显示操作
     {
-        Speaker_Active(4);
-        HAL_Delay(10);
-        Speaker_Reset();
+        Speaker_Active(4); //表示接收到数据，播放准备就绪
+        HAL_Delay(10); //保证天问模块读取到GPIO变化
+        Speaker_Reset(); //天问模块复位，停止发声
+
         //HAL_UART_Transmit(&huart2, data_array, sizeof(data_array), HAL_MAX_DELAY);
-        //第1和2位来判断区域类别
+        /*第1和2位来判断区域类别*/
         uint8_t region = 'B';
         if (data_array[1] == 0 && data_array[2] == 0)
         {

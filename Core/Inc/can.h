@@ -34,6 +34,8 @@ extern "C" {
 
 extern CAN_HandleTypeDef hcan1;
 
+extern CAN_HandleTypeDef hcan2;
+
 /* USER CODE BEGIN Private defines */
 typedef enum {
     CAN_TX_OK      = 0,
@@ -48,6 +50,7 @@ CanTxResult_e CAN_SendMessage(CAN_HandleTypeDef *hcan,
 /* USER CODE END Private defines */
 
 void MX_CAN1_Init(void);
+void MX_CAN2_Init(void);
 
 /* USER CODE BEGIN Prototypes */
 

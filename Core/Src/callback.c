@@ -35,7 +35,7 @@ CAN_RxHeaderTypeDef rxHeader;
 */
 /*定义接收数据缓冲区*/
 uint8_t rxData[8];
-float actul_pos, actul_speed, actul_cur;
+int16_t actul_pos, actul_speed, actul_cur;
 
 int i = 0; // 时间计数变量
 float DT35_Data[4] = {1,2,3,4};
@@ -60,10 +60,10 @@ void Float_PutOne(float val, uint32_t id)
 void unpack_can_float(const uint8_t rxData[8], float *out)
 {
     /* 1. 小端拼出 32-bit 原始码 */
-    uint32_t u32 = ((uint32_t)rxData[4] <<  0) |
-                   ((uint32_t)rxData[5] <<  8) |
-                   ((uint32_t)rxData[6] << 16) |
-                   ((uint32_t)rxData[7] << 24);
+    uint32_t u32 = ((uint32_t)rxData[0] <<  0) |
+                   ((uint32_t)rxData[1] <<  8) |
+                   ((uint32_t)rxData[2] << 16) |
+                   ((uint32_t)rxData[3] << 24);
 
     /* 2. 原封不动地搬进 float 变量 */
     memcpy(out, &u32, sizeof(float));
@@ -85,16 +85,16 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函
             sprintf(msg, "%f %f %f %f\r\n", DT35_Data[0], DT35_Data[1], DT35_Data[2], DT35_Data[3]);
             HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
 
-            // sprintf(msg, "%f %f %f\r\n", actul_pos, actul_speed, actul_cur);
-            // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
+            sprintf(msg, "%d %d %d\r\n", actul_pos, actul_speed, actul_cur);
+            HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
 #endif
 
-            Float_PutOne((float)Ultrasonic_t.ch1 * 0.001f, 0x040);
-            Float_PutOne((float)Ultrasonic_t.ch2 * 0.001f, 0x041);
-            Float_PutOne((float)Ultrasonic_t.ch3 * 0.001f, 0x042);
-            Float_PutOne((float)Ultrasonic_t.ch4 * 0.001f, 0x043); //将处理的数据塞进can的软件FIFO
-
-            CAN_SendFromFifo(&hcan1); //发送can
+            // Float_PutOne((float)Ultrasonic_t.ch1 * 0.001f, 0x040);
+            // Float_PutOne((float)Ultrasonic_t.ch2 * 0.001f, 0x041);
+            // Float_PutOne((float)Ultrasonic_t.ch3 * 0.001f, 0x042);
+            // Float_PutOne((float)Ultrasonic_t.ch4 * 0.001f, 0x043); //将处理的数据塞进can的软件FIFO
+            //
+            // CAN_SendFromFifo(&hcan1); //发送can
         }
     }
 }
@@ -127,7 +127,7 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     }
 }
 
-// 接收中断回调函数
+//接收中断回调函数
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
     if (hcan->Instance == CAN1)
@@ -135,8 +135,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
         HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
         if (rxHeader.StdId == 0x060)
         {
-            // unpack_can_float(rxData, &DT35_Data[0]);
-            DT35_Data[0] = rxData[0];
+            unpack_can_float(rxData, &DT35_Data[0]);
+            //DT35_Data[0] = rxData[0];
         }
         // else if (rxHeader.StdId == 0x061)
         // {

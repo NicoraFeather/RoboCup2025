@@ -106,6 +106,7 @@ int main(void)
   MX_TIM6_Init();
   MX_USART3_UART_Init();
   MX_UART5_Init();
+  MX_CAN2_Init();
   /* USER CODE BEGIN 2 */
 
    Src_Reset(); //复位SRC

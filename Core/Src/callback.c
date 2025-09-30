@@ -21,9 +21,24 @@ extern uint8_t Ultrasonic_Rx_Buff[LARGE_SIZE]; //接收串口5的数据缓存数
 extern ultrasonic_uart_t Ultrasonic_t;
 extern uint8_t Task_Flag;
 
-int i = 0; // 时间计数变量
-float DT35_Data[4] = {0};
+// 定义为全局变量方便调用
+/*定义CAN接收头信息*/
+CAN_RxHeaderTypeDef rxHeader;
+/*
+  uint32_t StdId;   // 标准标识符
+  uint32_t ExtId;   // 扩展标识符
+  uint32_t IDE;     // 指示使用标准标识符还是扩展标识符
+  uint32_t RTR;     // 远程传输请求位
+  uint32_t DLC;     // 数据长度码
+  uint32_t FMI;     // 错误标志标识符
+  uint32_t Timestamp; // 时间戳
+*/
+/*定义接收数据缓冲区*/
+uint8_t rxData[8];
 
+int i = 0; // 时间计数变量
+float DT35_Data[4] = {1,2,3,4};
+float Test_Data = 0.0f;
 /**
  * 将一个float类型变量转换为一条can消息
  * @param val 待转换变量
@@ -44,10 +59,10 @@ void Float_PutOne(float val, uint32_t id)
 void unpack_can_float(const uint8_t rxData[8], float *out)
 {
     /* 1. 小端拼出 32-bit 原始码 */
-    uint32_t u32 = ((uint32_t)rxData[0] <<  0) |
-                   ((uint32_t)rxData[1] <<  8) |
-                   ((uint32_t)rxData[2] << 16) |
-                   ((uint32_t)rxData[3] << 24);
+    uint32_t u32 = ((uint32_t)rxData[4] <<  0) |
+                   ((uint32_t)rxData[5] <<  8) |
+                   ((uint32_t)rxData[6] << 16) |
+                   ((uint32_t)rxData[7] << 24);
 
     /* 2. 原封不动地搬进 float 变量 */
     memcpy(out, &u32, sizeof(float));
@@ -58,7 +73,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函
     if (htim->Instance == GAP_TIM.Instance) //2ms间隔定时器中断，计算速度、调整速度、发送参数
     {
         i++;
-        if (i >= 100)
+        if (i >= 50)
         {
             i = 0;
 #if defined(debug) && !defined(modbus) //预编译处理
@@ -108,21 +123,6 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     }
 }
 
-// 定义为全局变量方便调用
-/*定义CAN接收头信息*/
-CAN_RxHeaderTypeDef rxHeader;
-/*
-  uint32_t StdId;   // 标准标识符
-  uint32_t ExtId;   // 扩展标识符
-  uint32_t IDE;     // 指示使用标准标识符还是扩展标识符
-  uint32_t RTR;     // 远程传输请求位
-  uint32_t DLC;     // 数据长度码
-  uint32_t FMI;     // 错误标志标识符
-  uint32_t Timestamp; // 时间戳
-*/
-/*定义接收数据缓冲区*/
-uint8_t rxData[8];
-
 // 接收中断回调函数
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
@@ -131,19 +131,22 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
         HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
         if (rxHeader.StdId == 0x060)
         {
-            unpack_can_float(rxData, &DT35_Data[0]);
+            DT35_Data[0] = rxData[0];
+            DT35_Data[1] = rxData[2];
+            DT35_Data[2] = rxData[4];
+            DT35_Data[3] = rxData[6];
         }
-        else if (rxHeader.StdId == 0x061)
-        {
-            unpack_can_float(rxData, &DT35_Data[1]);
-        }
-        else if (rxHeader.StdId == 0x062)
-        {
-            unpack_can_float(rxData, &DT35_Data[2]);
-        }
-        else if (rxHeader.StdId == 0x063)
-        {
-            unpack_can_float(rxData, &DT35_Data[3]);
-        }
+        // else if (rxHeader.StdId == 0x061)
+        // {
+        //     unpack_can_float(rxData, &DT35_Data[1]);
+        // }
+        // else if (rxHeader.StdId == 0x062)
+        // {
+        //     unpack_can_float(rxData, &DT35_Data[2]);
+        // }
+        // else if (rxHeader.StdId == 0x063)
+        // {
+        //     unpack_can_float(rxData, &DT35_Data[3]);
+        // }
     }
 }

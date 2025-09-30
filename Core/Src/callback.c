@@ -82,11 +82,11 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函
             //sprintf(msg, "%d %d %d %d\r\n", Ultrasonic_t.ch1, Ultrasonic_t.ch2, Ultrasonic_t.ch3, Ultrasonic_t.ch4);
             //HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY); //通过串口发送数据，调试用
 
-            // sprintf(msg, "%f %f %f %f\r\n", DT35_Data[0], DT35_Data[1], DT35_Data[2], DT35_Data[3]);
-            // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
-
-            sprintf(msg, "%f %f %f\r\n", actul_pos, actul_speed, actul_cur);
+            sprintf(msg, "%f %f %f %f\r\n", DT35_Data[0], DT35_Data[1], DT35_Data[2], DT35_Data[3]);
             HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
+
+            // sprintf(msg, "%f %f %f\r\n", actul_pos, actul_speed, actul_cur);
+            // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
 #endif
 
             Float_PutOne((float)Ultrasonic_t.ch1 * 0.001f, 0x040);
@@ -127,47 +127,45 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     }
 }
 
-// // 接收中断回调函数
-// void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
-// {
-//     if (hcan->Instance == CAN1)
-//     {
-//         HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
-//         if (rxHeader.StdId == 0x060)
-//         {
-//             DT35_Data[0] = rxData[0];
-//             DT35_Data[1] = rxData[2];
-//             DT35_Data[2] = rxData[4];
-//             DT35_Data[3] = rxData[6];
-//         }
-//         // else if (rxHeader.StdId == 0x061)
-//         // {
-//         //     unpack_can_float(rxData, &DT35_Data[1]);
-//         // }
-//         // else if (rxHeader.StdId == 0x062)
-//         // {
-//         //     unpack_can_float(rxData, &DT35_Data[2]);
-//         // }
-//         // else if (rxHeader.StdId == 0x063)
-//         // {
-//         //     unpack_can_float(rxData, &DT35_Data[3]);
-//         // }
-//     }
-// }
-
-
 // 接收中断回调函数
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
     if (hcan->Instance == CAN1)
     {
         HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
-        if (rxHeader.StdId == 0x201) // 1号电调反馈报文id
+        if (rxHeader.StdId == 0x060)
         {
-            // 大疆C610通信协议举例
-            actul_pos = (rxData[0] << 8) | rxData[1];
-            actul_speed = (int16_t)(rxData[2] << 8) | rxData[3];
-            actul_cur = (rxData[4] << 8) | rxData[5];
+            // unpack_can_float(rxData, &DT35_Data[0]);
+            DT35_Data[0] = rxData[0];
         }
+        // else if (rxHeader.StdId == 0x061)
+        // {
+        //     unpack_can_float(rxData, &DT35_Data[1]);
+        // }
+        // else if (rxHeader.StdId == 0x062)
+        // {
+        //     unpack_can_float(rxData, &DT35_Data[2]);
+        // }
+        // else if (rxHeader.StdId == 0x063)
+        // {
+        //     unpack_can_float(rxData, &DT35_Data[3]);
+        // }
     }
 }
+
+
+// // 接收中断回调函数
+// void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+// {
+//     if (hcan->Instance == CAN1)
+//     {
+//         HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
+//         if (rxHeader.StdId == 0x201) // 1号电调反馈报文id
+//         {
+//             // 大疆C610通信协议举例
+//             actul_pos = (rxData[0] << 8) | rxData[1];
+//             actul_speed = (int16_t)(rxData[2] << 8) | rxData[3];
+//             actul_cur = (rxData[4] << 8) | rxData[5];
+//         }
+//     }
+// }

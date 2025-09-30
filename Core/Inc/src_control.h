@@ -6,8 +6,10 @@
 #define SRC_CONTROL_H
 
 #include "main.h"
+#include "droughtlevel.h"
+
 void Src_Send_End();
-void Src_Change_Num(uint8_t region, uint8_t num, uint8_t state);
-void Src_Change_Color(uint8_t region, uint8_t num, uint8_t state);
+void Src_Change_Color(uint8_t region, uint8_t num, DroughtLevel_e state);
+void Src_Change_Num(uint8_t region, uint8_t num, DroughtLevel_e state);
 void Src_Reset();
 #endif //SRC_CONTROL_H

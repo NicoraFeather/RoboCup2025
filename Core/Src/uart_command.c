@@ -18,6 +18,7 @@ uint8_t src_complete_flag = 0;
 uint8_t irrigation_complete_flag = 0;
 uint8_t index_UART = 0; //用于记录是否到达B区域
 
+extern float DT35_Data[4];
 
 /**
  * CRC32校验函数
@@ -119,29 +120,29 @@ void Task_Parse(uint32_t data)
         for (int i = 3; i < 15; i += 2)
         {
             uint8_t num = i / 2;
-            uint8_t state = 0;
+            DroughtLevel_e state = 0;
 
             if (data_array[i] == 0 && data_array[i + 1] == 0)
             {
-                state = 1; // 轻微干旱
+                state = DROUGHT_LIGHT; // 轻微干旱
                 Src_Change_Num(region, num, state);
                 Src_Change_Color(region, num, state);
             }
             else if (data_array[i] == 0 && data_array[i + 1] == 1)
             {
-                state = 2; // 一般干旱
+                state = DROUGHT_MODERATE; // 一般干旱
                 Src_Change_Num(region, num, state);
                 Src_Change_Color(region, num, state);
             }
             else if (data_array[i] == 1 && data_array[i + 1] == 1)
             {
-                state = 3; // 严重干旱
+                state = DROUGHT_SEVERE; // 严重干旱
                 Src_Change_Num(region, num, state);
                 Src_Change_Color(region, num, state);
             }
             else if (data_array[i] == 1 && data_array[i + 1] == 0)
             {
-                state = 0; // 无干旱
+                state = DROUGHT_NONE; // 无干旱
                 Src_Change_Num(region, num, state);
             }
         }
@@ -150,7 +151,7 @@ void Task_Parse(uint32_t data)
     else
     {
         index_UART ++;
-        uint8_t state = 0;
+        DroughtLevel_e state = 0;
         uint8_t direction = 0; // 方向0为左，1为右
         //首先判断左右
         direction = data_array[1];
@@ -158,33 +159,26 @@ void Task_Parse(uint32_t data)
         //然后判断旱情程度
         if (data_array[2] == 0 && data_array[3] == 0)
         {
-            state = 1;
+            state = DROUGHT_LIGHT;
         }
         else if (data_array[2] == 0 && data_array[3] == 1)
         {
-            state = 2;
+            state = DROUGHT_MODERATE;
         }
         else if (data_array[2] == 1 && data_array[3] == 1)
         {
-            state = 3;
+            state = DROUGHT_SEVERE;
         }
         else if (data_array[2] == 1 && data_array[3] == 0)
         {
-            state = 0;
+            state = DROUGHT_NONE;
         }
         Speaker_Active(state); //语音播报
         HAL_Delay(250);
         Speaker_Reset();
-        //HAL_UART_Transmit(&huart2, "Speaker_Reset", 9, HAL_MAX_DELAY);
-        if (index_UART <= 5) //如果是在A区域
-            C610_Control_UART(direction, -290); //初始化电机，左电机转360度
-        else //如果是在B区域
-        {
-            if (direction == 1)
-                C610_Control_UART(direction, -290);
-            else
-                C610_Control_UART(direction, -290);
-        }
+
+        int deg = DT35_Data[direction]/0.04/3.14*180; //由DT35测得的距离换算成角度，后续还要加上距离
+        C610_Control_UART(direction, -deg);
 
         HAL_Delay(TIME_C610); // 等待完全伸出
         if (direction == 0)

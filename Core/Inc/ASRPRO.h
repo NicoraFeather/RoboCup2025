@@ -6,7 +6,8 @@
 #define ASRPRO_H
 
 #include "main.h"
+#include "droughtlevel.h"
 
 void Speaker_Reset(void);
-void Speaker_Active(uint8_t state);
+void Speaker_Active(DroughtLevel_e state);
 #endif //ASRPRO_H

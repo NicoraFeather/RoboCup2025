@@ -112,7 +112,31 @@ void MX_CAN2_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN CAN2_Init 2 */
-
+  CAN_FilterTypeDef sFilterConfig;
+  sFilterConfig.FilterBank = 0;//过滤器编号
+  sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;//过滤器模式
+  sFilterConfig.FilterScale = CAN_FILTERSCALE_16BIT;//标识符位宽度
+  sFilterConfig.FilterIdHigh = 0x0000;//过滤器高位标识符
+  sFilterConfig.FilterIdLow = 0x0000;//过滤器低位标识符
+  sFilterConfig.FilterMaskIdHigh = 0x0000;//过滤器高位标识符掩码
+  sFilterConfig.FilterMaskIdLow = 0x0000;//过滤器低位标识符掩码
+  sFilterConfig.FilterFIFOAssignment = CAN_RX_FIFO0;//过滤器匹配的 CAN 帧将被分配到的 FIFO0
+  sFilterConfig.FilterActivation = ENABLE;//过滤器启用使能
+  sFilterConfig.SlaveStartFilterBank = 14;//选择从属 CAN 实例的起始过滤器组
+  if (HAL_CAN_ConfigFilter(&hcan2, &sFilterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* 启动CAN */
+  if (HAL_CAN_Start(&hcan2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* 使能CAN的FIFO0接收通知（中断） */
+  if (HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK)
+  {
+    Error_Handler();
+  }
   /* USER CODE END CAN2_Init 2 */
 
 }

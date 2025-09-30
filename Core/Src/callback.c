@@ -11,6 +11,9 @@
 #include "tim.h"
 #include "can_fifo.h"
 
+//#define modbus //使用modbus配置超声波
+#define debug //debug模式
+
 extern DMA_HandleTypeDef hdma_uart5_rx;
 extern DMA_HandleTypeDef hdma_usart2_rx;
 extern uint8_t NUC_Uart_Rx_Buff[LARGE_SIZE]; //接收串口2的数据缓存数组
@@ -19,6 +22,7 @@ extern ultrasonic_uart_t Ultrasonic_t;
 extern uint8_t Task_Flag;
 
 int i = 0; // 时间计数变量
+float DT35_Data[4] = {0};
 
 /**
  * 将一个float类型变量转换为一条can消息
@@ -32,20 +36,39 @@ void Float_PutOne(float val, uint32_t id)
     CanTxFifo_Put(id, buf, 8);
 }
 
+/**
+ * CAN消息解析函数
+ * @param rxData 接受到的CAN数据指针
+ * @param out 输出数据的指针
+ */
+void unpack_can_float(const uint8_t rxData[8], float *out)
+{
+    /* 1. 小端拼出 32-bit 原始码 */
+    uint32_t u32 = ((uint32_t)rxData[0] <<  0) |
+                   ((uint32_t)rxData[1] <<  8) |
+                   ((uint32_t)rxData[2] << 16) |
+                   ((uint32_t)rxData[3] << 24);
+
+    /* 2. 原封不动地搬进 float 变量 */
+    memcpy(out, &u32, sizeof(float));
+}
+
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函数
 {
-    if (htim->Instance == GAP_TIM.Instance) //1ms间隔定时器中断，计算速度、调整速度、发送参数
+    if (htim->Instance == GAP_TIM.Instance) //2ms间隔定时器中断，计算速度、调整速度、发送参数
     {
         i++;
-        if (i >= 50)
+        if (i >= 100)
         {
             i = 0;
+#if defined(debug) && !defined(modbus) //预编译处理
+            uint8_t msg[LARGE_SIZE] = {0};
+            //sprintf(msg, "%d %d %d %d\r\n", Ultrasonic_t.ch1, Ultrasonic_t.ch2, Ultrasonic_t.ch3, Ultrasonic_t.ch4);
+            //HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY); //通过串口发送数据，调试用
 
-            uint8_t msg[128] = "Ultrasonic";
-            HAL_UART_Transmit(&huart5, msg, strlen(msg), HAL_MAX_DELAY); //发送任意下降沿开始超声测距
-
-            // sprintf(msg, "%d %d %d %d\r\n", Ultrasonic_t.ch1, Ultrasonic_t.ch2, Ultrasonic_t.ch3, Ultrasonic_t.ch4);
-            // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY); //通过串口发送数据，调试用
+            sprintf(msg, "%f %f %f %f\r\n", DT35_Data[0], DT35_Data[1], DT35_Data[2], DT35_Data[3]);
+            HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
+#endif
 
             Float_PutOne((float)Ultrasonic_t.ch1 * 0.001f, 0x040);
             Float_PutOne((float)Ultrasonic_t.ch2 * 0.001f, 0x041);
@@ -61,19 +84,66 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 {
     if (huart->Instance == UART5)
     {
+#ifndef modbus
         USART_Parse_Message(Ultrasonic_Rx_Buff); //当接收到超声信息时处理信息
+#endif
+#ifdef modbus
+        HAL_UART_Transmit(&huart2, Ultrasonic_Rx_Buff, Size, HAL_MAX_DELAY);
+#endif
 
         HAL_UARTEx_ReceiveToIdle_DMA(&huart5, Ultrasonic_Rx_Buff, 128);
         __HAL_DMA_DISABLE_IT(&hdma_uart5_rx, DMA_IT_HT);
     }
     if (huart->Instance == USART2)
     {
+#ifndef modbus
         //HAL_UART_Transmit(&huart2, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY); //回显接收到的命令
         Task_Flag = 1;
-
-
+#endif
+#ifdef modbus
+        HAL_UART_Transmit(&huart5, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY);
+#endif
         HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
         __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
     }
+}
 
+// 定义为全局变量方便调用
+/*定义CAN接收头信息*/
+CAN_RxHeaderTypeDef rxHeader;
+/*
+  uint32_t StdId;   // 标准标识符
+  uint32_t ExtId;   // 扩展标识符
+  uint32_t IDE;     // 指示使用标准标识符还是扩展标识符
+  uint32_t RTR;     // 远程传输请求位
+  uint32_t DLC;     // 数据长度码
+  uint32_t FMI;     // 错误标志标识符
+  uint32_t Timestamp; // 时间戳
+*/
+/*定义接收数据缓冲区*/
+uint8_t rxData[8];
+
+// 接收中断回调函数
+void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+    if (hcan->Instance == CAN1)
+    {
+        HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
+        if (rxHeader.StdId == 0x060)
+        {
+            unpack_can_float(rxData, &DT35_Data[0]);
+        }
+        else if (rxHeader.StdId == 0x061)
+        {
+            unpack_can_float(rxData, &DT35_Data[1]);
+        }
+        else if (rxHeader.StdId == 0x062)
+        {
+            unpack_can_float(rxData, &DT35_Data[2]);
+        }
+        else if (rxHeader.StdId == 0x063)
+        {
+            unpack_can_float(rxData, &DT35_Data[3]);
+        }
+    }
 }

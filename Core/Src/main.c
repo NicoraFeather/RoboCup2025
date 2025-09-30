@@ -107,20 +107,16 @@ int main(void)
   MX_USART3_UART_Init();
   MX_UART5_Init();
   /* USER CODE BEGIN 2 */
-//
-//   Src_Reset(); //复位SRC
-//
- //  Speaker_Reset(); //喇叭复位
-//
-//   HAL_UART_Transmit(&huart2, "Ready", 8, HAL_MAX_DELAY);
+
+   Src_Reset(); //复位SRC
+
+   Speaker_Reset(); //喇叭复位
+
    HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
    __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
 
-   HAL_UARTEx_ReceiveToIdle_DMA(&huart5, Ultrasonic_Rx_Buff, LARGE_SIZE);
-   __HAL_DMA_DISABLE_IT(&hdma_uart5_rx, DMA_IT_HT);
+  Ultrasonic_Init();
 
-  uint8_t msg[128] = "Ultrasonic";
-  HAL_UART_Transmit(&huart5, msg, strlen(msg), HAL_MAX_DELAY);
 //
 // #ifdef change_jug
 //   Irrigation_Init();
@@ -128,6 +124,7 @@ int main(void)
 
   C610_Init();
   MX_CAN_StartWithIT(&hcan1);
+
   HAL_TIM_Base_Start_IT(&GAP_TIM);
 
   /* USER CODE END 2 */

@@ -50,7 +50,9 @@ add_executable(${CMAKE_PROJECT_NAME}
         Core/Src/ASRPRO.c
         Core/Inc/ASRPRO.h
         Core/Src/can_fifo.c
-        Core/Inc/can_fifo.h)
+        Core/Inc/can_fifo.h
+        Core/Src/ultrasonic.c
+        Core/Inc/ultrasonic.h)
 
 add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_OBJCOPY} -O ihex ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.elf ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_PROJECT_NAME}.hex

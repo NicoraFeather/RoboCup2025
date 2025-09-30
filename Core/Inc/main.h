@@ -41,6 +41,7 @@ extern "C" {
 #include "ASRPRO.h"
 #include "string.h"
 #include "stdio.h"
+#include "ultrasonic.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/

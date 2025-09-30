@@ -17,7 +17,7 @@
 uint8_t src_complete_flag = 0;
 uint8_t irrigation_complete_flag = 0;
 uint8_t index_UART = 0; //用于记录是否到达B区域
-ultrasonic_uart_t Ultrasonic_t;
+
 
 /**
  * CRC32校验函数
@@ -48,29 +48,7 @@ int crc32_check(uint8_t *frame, size_t data_len)
     }
 }
 
-/**
- * 超声波数据解析函数
- * @param data 超声波返回数值
- * @note 超声波数据帧的格式是head+data+sum
- */
-void USART_Parse_Message(uint8_t *data)
-{
-    uint16_t sum = 0;
-    for (uint8_t i = 0; i < 9; i++)
-        sum += data[i];
-    sum =(uint8_t) (sum & 0x00FF);
 
-    if (data[0] != 0xFF)           // 帧头检查
-        return;
-
-    if (data[9] != sum)
-        return;                      // 校验失败
-
-    Ultrasonic_t.ch1 = (data[1] << 8) | data[2];
-    Ultrasonic_t.ch2 = (data[3] << 8) | data[4];
-    Ultrasonic_t.ch3 = (data[5] << 8) | data[6];
-    Ultrasonic_t.ch4 = (data[7] << 8) | data[8];
-}
 
 /**
  * 解析上位机发送的消息

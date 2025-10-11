@@ -12,7 +12,7 @@
 #include "can_fifo.h"
 
 //#define modbus //使用modbus配置超声波
-#define debug //debug模式
+//#define debug //debug模式
 
 extern DMA_HandleTypeDef hdma_uart5_rx;
 extern DMA_HandleTypeDef hdma_usart2_rx;
@@ -47,6 +47,8 @@ float Test_Data = 0.0f;
  */
 void Float_PutOne(float val, uint32_t id)
 {
+    if (val == 0)
+        return;
     uint8_t buf[8] = {0};
     memcpy(buf, &val, 4);
     CanTxFifo_Put(id, buf, 8);
@@ -69,7 +71,11 @@ void unpack_can_float(const uint8_t rxData[8], float *out)
     memcpy(out, &u32, sizeof(float));
 }
 
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函数
+/**
+ * 定时器中断回调函数
+ * @param htim 定时器句柄
+ */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
     if (htim->Instance == GAP_TIM.Instance) //2ms间隔定时器中断，计算速度、调整速度、发送参数
     {
@@ -79,26 +85,32 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) //定时器回调函
             i = 0;
 #if defined(debug) && !defined(modbus) //预编译处理
             uint8_t msg[LARGE_SIZE] = {0};
-            //sprintf(msg, "%d %d %d %d\r\n", Ultrasonic_t.ch1, Ultrasonic_t.ch2, Ultrasonic_t.ch3, Ultrasonic_t.ch4);
-            //HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY); //通过串口发送数据，调试用
+            sprintf(msg, "%d %d %d %d\r\n", Ultrasonic_t.ch1, Ultrasonic_t.ch2, Ultrasonic_t.ch3, Ultrasonic_t.ch4);
+            HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY); //通过串口发送数据，调试用
 
-            sprintf(msg, "%f %f %f %f\r\n", DT35_Data[0], DT35_Data[1], DT35_Data[2], DT35_Data[3]);
-            HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
-
-            sprintf(msg, "%d %d %d\r\n", actul_pos, actul_speed, actul_cur);
-            HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
+             sprintf(msg, "%f %f %f %f\r\n", DT35_Data[0], DT35_Data[1], DT35_Data[2], DT35_Data[3]);
+             HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
+            //
+            // sprintf(msg, "%d %d %d\r\n", actul_pos, actul_speed, actul_cur);
+            // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
 #endif
 
-            // Float_PutOne((float)Ultrasonic_t.ch1 * 0.001f, 0x040);
-            // Float_PutOne((float)Ultrasonic_t.ch2 * 0.001f, 0x041);
-            // Float_PutOne((float)Ultrasonic_t.ch3 * 0.001f, 0x042);
-            // Float_PutOne((float)Ultrasonic_t.ch4 * 0.001f, 0x043); //将处理的数据塞进can的软件FIFO
-            //
-            // CAN_SendFromFifo(&hcan1); //发送can
+            Float_PutOne((float)Ultrasonic_t.ch1 * 0.001f, 0x040);
+            Float_PutOne((float)Ultrasonic_t.ch2 * 0.001f, 0x041);
+            Float_PutOne((float)Ultrasonic_t.ch3 * 0.001f, 0x042);
+            Float_PutOne((float)Ultrasonic_t.ch4 * 0.001f, 0x043); //将处理的数据塞进can的软件FIFO
+
+            CAN_SendFromFifo(&hcan1); //发送can
         }
     }
 }
 
+/**
+ * 串口空闲中断回调函数
+ * @param huart 句柄
+ * @param Size 大小
+ * @note 定义modbus，则可通过UART2向UART5转发数据，反之则解析数据；定义debug，则开启调试模式，uart2会打印数据，使用时请关闭
+ */
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 {
     if (huart->Instance == UART5)

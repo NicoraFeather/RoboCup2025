@@ -5,9 +5,14 @@
 #include "../Inc/can_fifo.h"
 
 static CanSwTxFifo_t g_canTxFifo; // 我们的软件FIFO
-static CAN_HandleTypeDef *g_hcan; // 保存句柄，中断里要用
 
-/* 入队，返回 0 成功 */
+/**
+ * CAN软件FIFO入队函数
+ * @param id CAN的ID
+ * @param data 数据指针
+ * @param len 数据长度，不得大于8
+ * @return 入队成功返回0
+ */
 uint8_t CanTxFifo_Put(uint16_t id, const uint8_t *data, uint8_t len)
 {
     if (g_canTxFifo.used >= CAN_SW_TX_FIFO_SIZE) return 1; //如果FIFO满了就返回1，但是一般不会满
@@ -23,7 +28,11 @@ uint8_t CanTxFifo_Put(uint16_t id, const uint8_t *data, uint8_t len)
     return 0;
 }
 
-/* 出队，返回 0 成功 */
+/**
+ * CAN软件FIFO出队函数
+ * @param out 出队的结构体指针
+ * @return 出队成功返回0
+ */
 static uint8_t CanTxFifo_Get(CanSwTxMsg_t *out)
 {
     if (g_canTxFifo.used == 0) return 1; //如果没有数据直接返回
@@ -35,6 +44,10 @@ static uint8_t CanTxFifo_Get(CanSwTxMsg_t *out)
     return 0;
 }
 
+/**
+ * CAN软件FIFO推送函数
+ * @param hcan CAN操作句柄
+ */
 void CAN_SendFromFifo(CAN_HandleTypeDef *hcan)
 {
     CanSwTxMsg_t msg; //定义要发送的消息结构体
@@ -46,14 +59,18 @@ void CAN_SendFromFifo(CAN_HandleTypeDef *hcan)
     }
 }
 
+/**
+ * CAN发送完毕中断开启
+ * @param hcan 操作句柄
+ */
 void MX_CAN_StartWithIT(CAN_HandleTypeDef *hcan) //开启CAN并开启CAN中断
 {
-    memset(&g_canTxFifo, 0, sizeof(g_canTxFifo));
+    memset(&g_canTxFifo, 0, sizeof(g_canTxFifo)); //初始化
     HAL_CAN_ActivateNotification(hcan, CAN_IT_TX_MAILBOX_EMPTY);
 
 }
 
-//只要任意一个发送完毕中断触发，立即塞消息
+//can邮箱空中断回调函数。只要任意一个发送完毕中断触发，立即塞消息
 void HAL_CAN_TxMailbox0CompleteCallback(CAN_HandleTypeDef *hcan) { CAN_SendFromFifo(hcan); }
 void HAL_CAN_TxMailbox1CompleteCallback(CAN_HandleTypeDef *hcan) { CAN_SendFromFifo(hcan); }
 void HAL_CAN_TxMailbox2CompleteCallback(CAN_HandleTypeDef *hcan) { CAN_SendFromFifo(hcan); }

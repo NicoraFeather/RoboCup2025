@@ -11,11 +11,14 @@ ultrasonic_uart_t Ultrasonic_t;
 
 void Ultrasonic_Init(void)
 {
+    uint8_t pattern[] = {0x01, 0x06, 0x02, 0x02, 0x00, 0x01, 0xE8, 0x72}; //modbus指令(01 06 02 02 00 01 E8 72)，开启自动模式
     HAL_UARTEx_ReceiveToIdle_DMA(&huart5, Ultrasonic_Rx_Buff, LARGE_SIZE);
     __HAL_DMA_DISABLE_IT(&hdma_uart5_rx, DMA_IT_HT);
+    //HAL_Delay(5);
+#ifndef modbus
+    HAL_UART_Transmit(&huart5, pattern, 8, HAL_MAX_DELAY);
+#endif
 
-    uint8_t msg[SMALL_SIZE] = {0x01, 0x06, 0x02, 0x02, 0x00, 0x01, 0xE8, 0x72}; //发送modbus指令，开启自动模式
-    HAL_UART_Transmit(&huart5, msg, 8, HAL_MAX_DELAY);
 }
 
 /**

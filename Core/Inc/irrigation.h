@@ -14,6 +14,6 @@ typedef enum {
     PUMP_RIGHT,
 } _Pump_Derection_e;
 void Irrigation_Init(void);
-void Pump_Task(_Pump_Derection_e Pump_Derection_e, uint8_t state);
+void Pump_Task(_Pump_Derection_e Pump_Direction_e, DroughtLevel_e state);
 
 #endif //IRRIGATION_H

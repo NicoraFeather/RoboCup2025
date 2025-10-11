@@ -44,7 +44,7 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-//#define change_jug
+
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -109,22 +109,22 @@ int main(void)
   MX_CAN2_Init();
   /* USER CODE BEGIN 2 */
 
-   Src_Reset(); //复位SRC
+   Src_Reset(); //复位屏幕
 
    Speaker_Reset(); //喇叭复位
 
    HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
    __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
 
-  Ultrasonic_Init();
 
-//
-// #ifdef change_jug
-//   Irrigation_Init();
-// #endif
+#ifdef CHANGE_JUG
+  Irrigation_Init();
+#endif
 
   C610_Init();
   MX_CAN_StartWithIT(&hcan1);
+  HAL_Delay(100);
+  Ultrasonic_Init(); //开启超声波测距
 
   HAL_TIM_Base_Start_IT(&GAP_TIM);
 

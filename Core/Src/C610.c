@@ -40,6 +40,11 @@ void C610_Init(void)
     HAL_Delay(500);
 }
 
+/**
+ * 使用UART控制大疆板
+ * @param direction 方向
+ * @param deg 要转过的绝对角度
+ */
 void C610_Control_UART(uint8_t direction, int16_t deg)
 {
     if (direction == 0)

@@ -11,7 +11,9 @@
 // 010 一般干旱，播报“一般干旱”
 // 011 严重干旱，播报“严重干旱”
 
-
+/**
+ * 喇叭复位，保证不发声
+ */
 void Speaker_Reset(void)
 {
     HAL_GPIO_WritePin(Speak_0_GPIO_Port, Speak_0_Pin, GPIO_PIN_RESET);

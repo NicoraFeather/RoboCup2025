@@ -83,6 +83,7 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
         #modbus
         #debug
+        #change_jug
 )
 
 # Add linked libraries

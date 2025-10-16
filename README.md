@@ -165,3 +165,6 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
         debug
 )
 ```
+## 其他
+注意天问开发板上电的时候会默认播放引脚全是低电平对应的语音，尽管单片机已经拉高了引脚，这就是使用GPIO控制的坏处（虽然我们正好利用了它上电复位的特性就是了） ，
+不用UART的原因仅仅是刚用这块开发板的时候不会

@@ -67,7 +67,6 @@ void MX_CAN_StartWithIT(CAN_HandleTypeDef *hcan) //开启CAN并开启CAN中断
 {
     memset(&g_canTxFifo, 0, sizeof(g_canTxFifo)); //初始化
     HAL_CAN_ActivateNotification(hcan, CAN_IT_TX_MAILBOX_EMPTY);
-
 }
 
 //can邮箱空中断回调函数。只要任意一个发送完毕中断触发，立即塞消息

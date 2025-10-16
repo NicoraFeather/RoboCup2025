@@ -117,7 +117,7 @@ int main(void)
    __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
 
 
-#ifdef CHANGE_JUG
+#ifdef change_jug
   Irrigation_Init();
 #endif
 
@@ -136,8 +136,12 @@ int main(void)
     {
       if (Task_Flag == 1)
       {
+        __HAL_UART_DISABLE_IT(&huart2, UART_IT_IDLE);   // 清 CR1 的 IDLEIE 位
         Task_Flag = 0;
         USART_Parse_Command(NUC_Uart_Rx_Buff); //解析上位机消息并执行指令
+
+        //__HAL_UART_CLEAR_IDLEFLAG(&huart2);
+        __HAL_UART_ENABLE_IT(&huart2, UART_IT_IDLE);    // 置位 CR1 的 IDLEIE
       }
     /* USER CODE END WHILE */
 
@@ -204,7 +208,9 @@ void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
     /* User can add his own implementation to report the HAL error return state */
+    HAL_UART_Transmit(&huart2, "Error_Handler\n", 14, HAL_MAX_DELAY);
     __disable_irq();
+    HAL_UART_Transmit(&huart2, "Error_Handler\n", 14, HAL_MAX_DELAY);
     while (1)
     {
     }

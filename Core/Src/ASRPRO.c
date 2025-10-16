@@ -27,7 +27,7 @@ void Speaker_Reset(void)
  */
 void Speaker_Active(DroughtLevel_e state)
 {
-    if (state == DROUGHT_NONE) //无干旱
+    if (state == DROUGHT_NONE) //无干旱，语音播报沉默
     {
         HAL_GPIO_WritePin(Speak_0_GPIO_Port, Speak_0_Pin, GPIO_PIN_RESET);
         HAL_GPIO_WritePin(Speak_1_GPIO_Port, Speak_1_Pin, GPIO_PIN_RESET);
@@ -51,11 +51,17 @@ void Speaker_Active(DroughtLevel_e state)
         HAL_GPIO_WritePin(Speak_1_GPIO_Port, Speak_1_Pin, GPIO_PIN_SET);
         HAL_GPIO_WritePin(Speak_2_GPIO_Port, Speak_2_Pin, GPIO_PIN_SET);
     }
-    else if (state == OK) //识别成功
+    else if (state == READY) //准备就绪
     {
         HAL_GPIO_WritePin(Speak_0_GPIO_Port, Speak_0_Pin, GPIO_PIN_SET);
         HAL_GPIO_WritePin(Speak_1_GPIO_Port, Speak_1_Pin, GPIO_PIN_SET);
         HAL_GPIO_WritePin(Speak_2_GPIO_Port, Speak_2_Pin, GPIO_PIN_SET);
+    }
+    else if (state == OK) //识别成功
+    {
+        HAL_GPIO_WritePin(Speak_0_GPIO_Port, Speak_0_Pin, GPIO_PIN_SET);
+        HAL_GPIO_WritePin(Speak_1_GPIO_Port, Speak_1_Pin, GPIO_PIN_RESET);
+        HAL_GPIO_WritePin(Speak_2_GPIO_Port, Speak_2_Pin, GPIO_PIN_RESET);
     }
 }
 

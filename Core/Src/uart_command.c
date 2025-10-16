@@ -49,8 +49,6 @@ int crc32_check(uint8_t *frame, size_t data_len)
     }
 }
 
-
-
 /**
  * 解析上位机发送的消息
  * @param command 上位机发送的消息
@@ -94,27 +92,27 @@ void Task_Parse(uint32_t data)
 
     if (data_array[0] == 0) //执行屏幕显示操作
     {
-        Speaker_Active(4); //表示接收到数据，播放准备就绪
+        Speaker_Active(OK); //表示接收到数据，播放识别成功
         HAL_Delay(10); //保证天问模块读取到GPIO变化
         Speaker_Reset(); //天问模块复位，停止发声
 
         //HAL_UART_Transmit(&huart2, data_array, sizeof(data_array), HAL_MAX_DELAY);
         /*第1和2位来判断区域类别*/
-        uint8_t region = 'B';
+        uint8_t region = 'B'; //初始化
         if (data_array[1] == 0 && data_array[2] == 0)
         {
             region = 'A';
-            HAL_UART_Transmit(&huart2, "regionA", 9, HAL_MAX_DELAY);
+            //HAL_UART_Transmit(&huart2, "regionA", 9, HAL_MAX_DELAY);
         }
         else if (data_array[1] == 0 && data_array[2] == 1)
         {
             region = 'B';
-            HAL_UART_Transmit(&huart2, "regionB", 9, HAL_MAX_DELAY);
+            //HAL_UART_Transmit(&huart2, "regionB", 9, HAL_MAX_DELAY);
         }
         else if (data_array[1] == 1 && data_array[2] == 1)
         {
             region = 'C';
-            HAL_UART_Transmit(&huart2, "regionC", 9, HAL_MAX_DELAY);
+            //HAL_UART_Transmit(&huart2, "regionC", 9, HAL_MAX_DELAY);
         }
         //遍历之后的12位，判断各个点位的干旱情况并且发送消息
         for (int i = 3; i < 15; i += 2)
@@ -146,11 +144,13 @@ void Task_Parse(uint32_t data)
                 Src_Change_Num(region, num, state);
             }
         }
+        HAL_Delay(100); //等待屏幕刷新完成
+        HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY);//ACK
     }
 
     else
     {
-        index_UART ++;
+        //index_UART ++;
         DroughtLevel_e state = 0;
         uint8_t direction = 0; // 方向0为左，1为右
         //首先判断左右
@@ -177,10 +177,13 @@ void Task_Parse(uint32_t data)
         HAL_Delay(250);
         Speaker_Reset();
 
-        int deg = DT35_Data[direction]/0.04/3.14*180; //由DT35测得的距离换算成角度，后续还要加上距离
-        C610_Control_UART(direction, -deg);
+        int deg = (DT35_Data[direction]-0.14)/0.027/3.14*180; //由DT35测得的距离换算成角度，后续还要加上距离
+        if (deg > 460) deg = 460; //最大转动角度限制
+        if (deg < 0) deg = 0; //最小转动角
+        C610_Control_UART(direction, deg);
 
-        HAL_Delay(TIME_C610); // 等待完全伸出
+        int t_base = deg * TIME_C610 / 460; //计算C610到位时间
+        HAL_Delay(t_base); // 等待完全伸出
         if (direction == 0)
         {
             Pump_Task(PUMP_LEFT, state);
@@ -189,9 +192,14 @@ void Task_Parse(uint32_t data)
         {
             Pump_Task(PUMP_RIGHT, state);
         }
-        HAL_Delay(1000);
+        HAL_Delay(1000); //等待最后一次灌溉完成
+
         C610_Control_UART(direction, 0);
-        HAL_Delay(TIME_C610 - 500); // 等待完全伸出
+
+        // uint8_t msg[32] = {0};
+        // sprintf(msg, "Return to 0 from %d\r\n", deg);
+        // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
+        HAL_Delay(t_base/2); // 在收回之前发送ACK
         HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY);
     }
 }

@@ -4,6 +4,7 @@
 
 #include "callback.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "main.h"
@@ -38,8 +39,8 @@ uint8_t rxData[8];
 int16_t actul_pos, actul_speed, actul_cur;
 
 int i = 0; // 时间计数变量
-float DT35_Data[4] = {1,2,3,4};
-float Test_Data = 0.0f;
+float DT35_Data[4] = {1.0f, 1.0f, 1.0f, 1.0f}; // 4 路 DT35 的初始化数据
+//float Test_Data = 0.0f;
 /**
  * 将一个float类型变量转换为一条can消息
  * @param val 待转换变量
@@ -61,14 +62,18 @@ void Float_PutOne(float val, uint32_t id)
  */
 void unpack_can_float(const uint8_t rxData[8], float *out)
 {
-    /* 1. 小端拼出 32-bit 原始码 */
-    uint32_t u32 = ((uint32_t)rxData[0] <<  0) |
-                   ((uint32_t)rxData[1] <<  8) |
-                   ((uint32_t)rxData[2] << 16) |
-                   ((uint32_t)rxData[3] << 24);
+    uint32_t u32 = ((uint32_t) rxData[0] << 0) |
+                   ((uint32_t) rxData[1] << 8) |
+                   ((uint32_t) rxData[2] << 16) |
+                   ((uint32_t) rxData[3] << 24);
 
-    /* 2. 原封不动地搬进 float 变量 */
-    memcpy(out, &u32, sizeof(float));
+    float tmp;
+    memcpy(&tmp, &u32, sizeof(float));
+
+    /* 临时滤波：绝对值小于 0.001 视为无效，直接抛弃 */
+    if (fabsf(tmp) < 0.001f) return;
+
+    *out = tmp;
 }
 
 /**
@@ -95,10 +100,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
             // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
 #endif
 
-            Float_PutOne((float)Ultrasonic_t.ch1 * 0.001f, 0x040);
-            Float_PutOne((float)Ultrasonic_t.ch2 * 0.001f, 0x041);
-            Float_PutOne((float)Ultrasonic_t.ch3 * 0.001f, 0x042);
-            Float_PutOne((float)Ultrasonic_t.ch4 * 0.001f, 0x043); //将处理的数据塞进can的软件FIFO
+            Float_PutOne((float) Ultrasonic_t.ch1 * 0.001f, 0x040);
+            Float_PutOne((float) Ultrasonic_t.ch2 * 0.001f, 0x041);
+            Float_PutOne((float) Ultrasonic_t.ch3 * 0.001f, 0x042);
+            Float_PutOne((float) Ultrasonic_t.ch4 * 0.001f, 0x043); //将处理的数据塞进can的软件FIFO
 
             CAN_SendFromFifo(&hcan1); //发送can
         }
@@ -127,6 +132,13 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     }
     if (huart->Instance == USART2)
     {
+        if (strcmp(NUC_Uart_Rx_Buff, "reset") == 0) //串口调试，复位单片机
+        {
+            uint8_t *rsp = "\r\nSystem reset now...\r\n";
+            HAL_UART_Transmit(&huart2, rsp, strlen(rsp), HAL_MAX_DELAY);
+
+            HAL_NVIC_SystemReset();
+        }
 #ifndef modbus
         //HAL_UART_Transmit(&huart2, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY); //回显接收到的命令
         Task_Flag = 1;
@@ -134,36 +146,32 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 #ifdef modbus
         HAL_UART_Transmit(&huart5, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY);
 #endif
+
         HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
         __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
+        //HAL_UART_Transmit(&huart2, "nextDMA", 8, HAL_MAX_DELAY); //调试用
+
     }
 }
 
 //接收中断回调函数
- void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
- {
-     if (hcan->Instance == CAN1)
-     {
-         HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
-         if (rxHeader.StdId == 0x060)
-         {
-             unpack_can_float(rxData, &DT35_Data[0]);
-             //DT35_Data[0] = rxData[0];
-         }
-         else if (rxHeader.StdId == 0x061)
-         {
-             unpack_can_float(rxData, &DT35_Data[1]);
-         }
-         else if (rxHeader.StdId == 0x062)
-         {
-             unpack_can_float(rxData, &DT35_Data[2]);
-         }
-         else if (rxHeader.StdId == 0x063)
-         {
-             unpack_can_float(rxData, &DT35_Data[3]);
-         }
-     }
- }
+void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+    if (hcan->Instance == CAN1)
+    {
+        HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &rxHeader, rxData);
+
+        if (rxHeader.StdId == 0x060)
+        {
+
+                unpack_can_float(rxData, &DT35_Data[0]);
+        }
+        else if (rxHeader.StdId == 0x061)
+        {
+                unpack_can_float(rxData, &DT35_Data[1]);
+        }
+    }
+}
 
 
 // // 接收中断回调函数

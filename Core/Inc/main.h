@@ -68,16 +68,16 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define Relay_L_Pin GPIO_PIN_0
-#define Relay_L_GPIO_Port GPIOF
-#define Relay_R_Pin GPIO_PIN_2
-#define Relay_R_GPIO_Port GPIOF
 #define Speak_0_Pin GPIO_PIN_3
 #define Speak_0_GPIO_Port GPIOF
 #define Speak_1_Pin GPIO_PIN_4
 #define Speak_1_GPIO_Port GPIOF
 #define Speak_2_Pin GPIO_PIN_5
 #define Speak_2_GPIO_Port GPIOF
+#define Relay_L_Pin GPIO_PIN_14
+#define Relay_L_GPIO_Port GPIOF
+#define Relay_R_Pin GPIO_PIN_15
+#define Relay_R_GPIO_Port GPIOF
 
 /* USER CODE BEGIN Private defines */
 #define SMALL_SIZE 32

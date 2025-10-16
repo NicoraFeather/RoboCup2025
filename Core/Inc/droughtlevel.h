@@ -11,7 +11,8 @@ typedef enum
     DROUGHT_MODERATE,   // 一般干旱
     DROUGHT_SEVERE,     // 严重干旱
     DROUGHT_NONE = 0,    // 无干旱
-    OK = 4  //识别成功
+    OK = 4,  //识别成功
+    READY = 5 //准备就绪
 } DroughtLevel_e;
 
 #endif //DROUGHTLEVEL_H

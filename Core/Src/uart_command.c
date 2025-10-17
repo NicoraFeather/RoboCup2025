@@ -4,6 +4,7 @@
 
 #include "../Inc/uart_command.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -17,7 +18,7 @@
 uint8_t src_complete_flag = 0;
 uint8_t irrigation_complete_flag = 0;
 uint8_t index_UART = 0; //用于记录是否到达B区域
-
+uint8_t C_Queue[6] = {0}; //记录C区二维码的顺序，从上到下
 extern float DT35_Data[4];
 
 /**
@@ -30,20 +31,19 @@ extern float DT35_Data[4];
 int crc32_check(uint8_t *frame, size_t data_len)
 {
     // 取出帧尾前的 4 字节 CRC（小端序）
-    uint32_t recv_crc = ((uint32_t)frame[data_len + 1] <<  0) |
-                        ((uint32_t)frame[data_len + 2] <<  8) |
-                        ((uint32_t)frame[data_len + 3] << 16) |
-                        ((uint32_t)frame[data_len + 4] << 24);
+    uint32_t recv_crc = ((uint32_t) frame[data_len + 1] << 0) |
+                        ((uint32_t) frame[data_len + 2] << 8) |
+                        ((uint32_t) frame[data_len + 3] << 16) |
+                        ((uint32_t) frame[data_len + 4] << 24);
 
     uint32_t calc_crc = crc32(frame, data_len + 1); // 计算 CRC，包含帧头和数据部分
     uint8_t message[32] = {0};
-    sprintf(message, "%d", calc_crc);
-    //HAL_UART_Transmit(&huart2, message, strlen(message), HAL_MAX_DELAY); //调试用
+    sprintf(message, "%08"PRIX32, calc_crc);
+    HAL_UART_Transmit(&huart4, message, strlen(message), HAL_MAX_DELAY); //调试用
     if (calc_crc == recv_crc)
     {
         return 1;
-    }
-    else
+    } else
     {
         return 0;
     }
@@ -53,28 +53,50 @@ int crc32_check(uint8_t *frame, size_t data_len)
  * 解析上位机发送的消息
  * @param command 上位机发送的消息
  */
-void USART_Parse_Command(uint8_t * command)
+void USART_Parse_Command(uint8_t *command)
 {
     if (command[0] == '+') //帧头检查
     {
         if (command[9] == '*') //帧尾检查
         {
             //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY); //测试用
-            uint8_t Bool = crc32_check(command, 4);
-            if (Bool == 1)
+            if (crc32_check(command, 4) == 1)
             {
                 //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
                 //对取出的cmd进行小端序重排，得到一般的uint32_t 类型数据
                 uint32_t data;
                 memcpy(&data, command + 1, 4); //取出32位数据
-                // = ((uint32_t)command[1 + 0] <<  0) |
-                //         ((uint32_t)command[1 + 1] <<  8) |
-                //         ((uint32_t)command[1 + 2] << 16) |
-                //         ((uint32_t)command[1 + 3] << 24);
                 Task_Parse(data);
             }
         }
     }
+    else if (command[0] == '-') //进行次序解析的帧头
+    {
+
+        if (command[11] == '*')
+        {
+            if (crc32_check(command, 6) == 1)
+            {
+                HAL_UART_Transmit(&huart4, "CRCOK", 5, HAL_MAX_DELAY);
+                memcpy(&C_Queue, command + 1, 6); //取出6个数组数据
+                Queue_Parse(C_Queue);
+            }
+        }
+    }
+}
+
+void Queue_Parse(uint8_t *data)
+{
+    Speaker_Active(OK); //表示接收到数据，播放识别成功
+    HAL_Delay(10); //保证天问模块读取到GPIO变化
+    Speaker_Reset(); //天问模块复位，停止发声
+    for (int i = 0; i < 6; i++)
+    {
+        Scr_Change_Queue(i + 1, data[i]);
+    }
+    HAL_Delay(100); //等待屏幕刷新完成
+    HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY); //ACK
+    HAL_UART_Transmit(&huart4, "Irrigation_Complete_", 21, HAL_MAX_DELAY); //ACK
 }
 
 void Task_Parse(uint32_t data)
@@ -82,20 +104,10 @@ void Task_Parse(uint32_t data)
     uint8_t data_array[32] = {0}; // 用于存储解析后的数据
     for (int i = 0; i < 32; ++i)
     {
-        data_array[i] = (data >> i) & 1u;   // 从最低位开始存储，将32位数据拆成0和1，方便理解，虽然用位运算更快
+        data_array[i] = (data >> i) & 1u; // 从最低位开始存储，将32位数据拆成0和1，方便理解，虽然用位运算更快
     }
-
-    // for (int i = 0; i < 32; ++i) {
-    //     /* 从最高位 (bit31) 开始向右移，然后取最低位 */
-    //     data_array[i] = (data >> (31 - i)) & 1u;
-    // }
-
     if (data_array[0] == 0) //执行屏幕显示操作
     {
-        Speaker_Active(OK); //表示接收到数据，播放识别成功
-        HAL_Delay(10); //保证天问模块读取到GPIO变化
-        Speaker_Reset(); //天问模块复位，停止发声
-
         //HAL_UART_Transmit(&huart2, data_array, sizeof(data_array), HAL_MAX_DELAY);
         /*第1和2位来判断区域类别*/
         uint8_t region = 'B'; //初始化
@@ -103,16 +115,20 @@ void Task_Parse(uint32_t data)
         {
             region = 'A';
             //HAL_UART_Transmit(&huart2, "regionA", 9, HAL_MAX_DELAY);
-        }
-        else if (data_array[1] == 0 && data_array[2] == 1)
+        } else if (data_array[1] == 0 && data_array[2] == 1)
         {
             region = 'B';
             //HAL_UART_Transmit(&huart2, "regionB", 9, HAL_MAX_DELAY);
-        }
-        else if (data_array[1] == 1 && data_array[2] == 1)
+        } else if (data_array[1] == 1 && data_array[2] == 1)
         {
             region = 'C';
             //HAL_UART_Transmit(&huart2, "regionC", 9, HAL_MAX_DELAY);
+        }
+        if (region == 'A' || region == 'B')
+        {
+            Speaker_Active(OK); //表示接收到数据，播放识别成功
+            HAL_Delay(10); //保证天问模块读取到GPIO变化
+            Speaker_Reset(); //天问模块复位，停止发声
         }
         //遍历之后的12位，判断各个点位的干旱情况并且发送消息
         for (int i = 3; i < 15; i += 2)
@@ -123,32 +139,28 @@ void Task_Parse(uint32_t data)
             if (data_array[i] == 0 && data_array[i + 1] == 0)
             {
                 state = DROUGHT_LIGHT; // 轻微干旱
-                Src_Change_Num(region, num, state);
-                Src_Change_Color(region, num, state);
-            }
-            else if (data_array[i] == 0 && data_array[i + 1] == 1)
+                Scr_Change_Num(region, num, state);
+                Scr_Change_Color(region, num, state);
+            } else if (data_array[i] == 0 && data_array[i + 1] == 1)
             {
                 state = DROUGHT_MODERATE; // 一般干旱
-                Src_Change_Num(region, num, state);
-                Src_Change_Color(region, num, state);
-            }
-            else if (data_array[i] == 1 && data_array[i + 1] == 1)
+                Scr_Change_Num(region, num, state);
+                Scr_Change_Color(region, num, state);
+            } else if (data_array[i] == 1 && data_array[i + 1] == 1)
             {
                 state = DROUGHT_SEVERE; // 严重干旱
-                Src_Change_Num(region, num, state);
-                Src_Change_Color(region, num, state);
-            }
-            else if (data_array[i] == 1 && data_array[i + 1] == 0)
+                Scr_Change_Num(region, num, state);
+                Scr_Change_Color(region, num, state);
+            } else if (data_array[i] == 1 && data_array[i + 1] == 0)
             {
                 state = DROUGHT_NONE; // 无干旱
-                Src_Change_Num(region, num, state);
+                Scr_Change_Num(region, num, state);
             }
         }
         HAL_Delay(100); //等待屏幕刷新完成
-        HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY);//ACK
-    }
-
-    else
+        HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY); //ACK
+        HAL_UART_Transmit(&huart4, "Irrigation_Complete_", 21, HAL_MAX_DELAY); //ACK
+    } else
     {
         //index_UART ++;
         DroughtLevel_e state = 0;
@@ -160,16 +172,13 @@ void Task_Parse(uint32_t data)
         if (data_array[2] == 0 && data_array[3] == 0)
         {
             state = DROUGHT_LIGHT;
-        }
-        else if (data_array[2] == 0 && data_array[3] == 1)
+        } else if (data_array[2] == 0 && data_array[3] == 1)
         {
             state = DROUGHT_MODERATE;
-        }
-        else if (data_array[2] == 1 && data_array[3] == 1)
+        } else if (data_array[2] == 1 && data_array[3] == 1)
         {
             state = DROUGHT_SEVERE;
-        }
-        else if (data_array[2] == 1 && data_array[3] == 0)
+        } else if (data_array[2] == 1 && data_array[3] == 0)
         {
             state = DROUGHT_NONE;
         }
@@ -177,7 +186,7 @@ void Task_Parse(uint32_t data)
         HAL_Delay(250);
         Speaker_Reset();
 
-        int deg = (DT35_Data[direction]-0.14)/0.027/3.14*180; //由DT35测得的距离换算成角度，后续还要加上距离
+        int deg = (DT35_Data[direction] - 0.14) / 0.027 / 3.14 * 180; //由DT35测得的距离换算成角度，后续还要加上距离
         if (deg > 460) deg = 460; //最大转动角度限制
         if (deg < 0) deg = 0; //最小转动角
         C610_Control_UART(direction, deg);
@@ -187,8 +196,7 @@ void Task_Parse(uint32_t data)
         if (direction == 0)
         {
             Pump_Task(PUMP_LEFT, state);
-        }
-        else
+        } else
         {
             Pump_Task(PUMP_RIGHT, state);
         }
@@ -199,8 +207,9 @@ void Task_Parse(uint32_t data)
         // uint8_t msg[32] = {0};
         // sprintf(msg, "Return to 0 from %d\r\n", deg);
         // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
-        HAL_Delay(t_base/2); // 在收回之前发送ACK
+        HAL_Delay(t_base / 2); // 在收回之前发送ACK
         HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY);
+        HAL_UART_Transmit(&huart4, "Irrigation_Complete_", 21, HAL_MAX_DELAY);
     }
 }
 
@@ -290,3 +299,16 @@ CRC 82 59 31 D5
 再次小端重排
 2B 0D 00 00 00 D5 31 59 82 2A
 */
+
+/*
+次序123456
+对应十六进制
+01 02 03 04 05 06
+加上帧头
+2D 01 02 03 04 05 06
+CRC 033251A5
+再次小端重排
+2D 01 02 03 04 05 06 A5 52 32 03 2A
+*/
+
+// https://www.ip33.com/crc.html CRC校验在线计算

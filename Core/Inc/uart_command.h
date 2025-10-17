@@ -11,4 +11,5 @@ void USART_Parse_Command(uint8_t * command);
 void USART_Parse_Message(uint8_t *command);
 int crc32_check(uint8_t *frame, size_t data_len);
 void Task_Parse(uint32_t data);
+void Queue_Parse(uint8_t * data);
 #endif //UART_COMMAND_H

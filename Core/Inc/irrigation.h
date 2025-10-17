@@ -7,7 +7,7 @@
 #include "main.h"
 
 #define TIME_PUMP_INIT 5000 //ms
-#define TIME_PUMP_TASK 1000 //ms
+#define TIME_PUMP_TASK 500 //ms
 
 typedef enum {
     PUMP_LEFT = 0,

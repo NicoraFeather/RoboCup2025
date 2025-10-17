@@ -16,9 +16,11 @@
 //#define debug //debug模式
 
 extern DMA_HandleTypeDef hdma_uart5_rx;
+extern DMA_HandleTypeDef hdma_uart4_rx;
 extern DMA_HandleTypeDef hdma_usart2_rx;
 extern uint8_t NUC_Uart_Rx_Buff[LARGE_SIZE]; //接收串口2的数据缓存数组
 extern uint8_t Ultrasonic_Rx_Buff[LARGE_SIZE]; //接收串口5的数据缓存数组
+extern uint8_t Daplink_Rx_Buff[LARGE_SIZE]; //接收串口4的数据缓存数组
 extern ultrasonic_uart_t Ultrasonic_t;
 extern uint8_t Task_Flag;
 
@@ -132,13 +134,14 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     }
     if (huart->Instance == USART2)
     {
-        if (strcmp(NUC_Uart_Rx_Buff, "reset") == 0) //串口调试，复位单片机
-        {
-            uint8_t *rsp = "\r\nSystem reset now...\r\n";
-            HAL_UART_Transmit(&huart2, rsp, strlen(rsp), HAL_MAX_DELAY);
-
-            HAL_NVIC_SystemReset();
-        }
+        HAL_UART_Transmit(&huart4, NUC_Uart_Rx_Buff, strlen(NUC_Uart_Rx_Buff), HAL_MAX_DELAY); //实时监听数据
+        // if (strcmp(NUC_Uart_Rx_Buff, "reset") == 0) //串口调试，复位单片机
+        // {
+        //     uint8_t *rsp = "\r\nSystem reset now...\r\n";
+        //     HAL_UART_Transmit(&huart2, rsp, strlen(rsp), HAL_MAX_DELAY);
+        //
+        //     HAL_NVIC_SystemReset();
+        // }
 #ifndef modbus
         //HAL_UART_Transmit(&huart2, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY); //回显接收到的命令
         Task_Flag = 1;
@@ -151,6 +154,12 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
         __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
         //HAL_UART_Transmit(&huart2, "nextDMA", 8, HAL_MAX_DELAY); //调试用
 
+    }
+    if (huart->Instance == UART4)
+    {
+        Task_Flag = 2;
+        HAL_UARTEx_ReceiveToIdle_DMA(&huart4, Daplink_Rx_Buff, LARGE_SIZE);
+        __HAL_DMA_DISABLE_IT(&hdma_uart4_rx, DMA_IT_HT);
     }
 }
 

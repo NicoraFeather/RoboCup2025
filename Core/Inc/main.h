@@ -36,7 +36,7 @@ extern "C" {
 
 #include "callback.h"
 #include "uart_command.h"
-#include "src_control.h"
+#include "scr_control.h"
 #include "crcLib.h"
 #include "ASRPRO.h"
 #include "string.h"

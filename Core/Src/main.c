@@ -28,7 +28,7 @@
 /* USER CODE BEGIN Includes */
 #include "C610.h"
 #include "irrigation.h"
-#include "src_control.h"
+#include "scr_control.h"
 #include "can_fifo.h"
 /* USER CODE END Includes */
 
@@ -52,9 +52,11 @@
 /* USER CODE BEGIN PV */
 extern DMA_HandleTypeDef hdma_uart5_rx;
 extern DMA_HandleTypeDef hdma_usart2_rx;
+extern DMA_HandleTypeDef hdma_uart4_rx;
 
 uint8_t Ultrasonic_Rx_Buff[LARGE_SIZE]; //接收串口5的数据缓存数组
 uint8_t NUC_Uart_Rx_Buff[LARGE_SIZE]; //接收串口2的数据缓存数组
+uint8_t Daplink_Rx_Buff[LARGE_SIZE]; //接受串口4的数据，将串口2的数据回显到串口4
 
 uint8_t Task_Flag = 0; //串口命令解析函数标志位
 /* USER CODE END PV */
@@ -107,15 +109,18 @@ int main(void)
   MX_USART3_UART_Init();
   MX_UART5_Init();
   MX_CAN2_Init();
+  MX_UART4_Init();
   /* USER CODE BEGIN 2 */
 
-   Src_Reset(); //复位屏幕
+   Scr_Reset(); //复位屏幕
 
    Speaker_Reset(); //喇叭复位
 
    HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
    __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
 
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart4, Daplink_Rx_Buff, LARGE_SIZE);
+  __HAL_DMA_DISABLE_IT(&hdma_uart4_rx, DMA_IT_HT);
 
 #ifdef change_jug
   Irrigation_Init();
@@ -134,14 +139,17 @@ int main(void)
   /* USER CODE BEGIN WHILE */
     while (1)
     {
-      if (Task_Flag == 1)
+      if (Task_Flag != 0)
       {
-        __HAL_UART_DISABLE_IT(&huart2, UART_IT_IDLE);   // 清 CR1 的 IDLEIE 位
+        if (Task_Flag == 1)
+        {
+          USART_Parse_Command(NUC_Uart_Rx_Buff); //解析上位机消息并执行指令
+        }
+        else if (Task_Flag == 2)
+        {
+          USART_Parse_Command(Daplink_Rx_Buff); //解析上位机消息并执行指令
+        }
         Task_Flag = 0;
-        USART_Parse_Command(NUC_Uart_Rx_Buff); //解析上位机消息并执行指令
-
-        //__HAL_UART_CLEAR_IDLEFLAG(&huart2);
-        __HAL_UART_ENABLE_IT(&huart2, UART_IT_IDLE);    // 置位 CR1 的 IDLEIE
       }
     /* USER CODE END WHILE */
 

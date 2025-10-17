@@ -38,8 +38,8 @@ enable_language(C ASM)
 add_executable(${CMAKE_PROJECT_NAME}
         Core/Src/irrigation.c
         Core/Inc/irrigation.h
-        Core/Src/src_control.c
-        Core/Inc/src_control.h
+        Core/Src/scr_control.c
+        Core/Inc/scr_control.h
         Lib/Src/crcLib.c
         Core/Src/uart_command.c
         Core/Inc/uart_command.h

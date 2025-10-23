@@ -144,10 +144,12 @@ int main(void)
         if (Task_Flag == 1)
         {
           USART_Parse_Command(NUC_Uart_Rx_Buff); //解析上位机消息并执行指令
+          memset(NUC_Uart_Rx_Buff, 0, LARGE_SIZE);
         }
         else if (Task_Flag == 2)
         {
-          USART_Parse_Command(Daplink_Rx_Buff); //解析上位机消息并执行指令
+          USART_Parse_Command(Daplink_Rx_Buff); //解析上位机消息并执行指令,调试用
+          memset(Daplink_Rx_Buff, 0, LARGE_SIZE);
         }
         Task_Flag = 0;
       }

@@ -6,7 +6,7 @@
 #define IRRIGATION_H
 #include "main.h"
 
-#define TIME_PUMP_INIT 5000 //ms
+#define TIME_PUMP_INIT 7000 //ms
 #define TIME_PUMP_TASK 500 //ms
 
 typedef enum {

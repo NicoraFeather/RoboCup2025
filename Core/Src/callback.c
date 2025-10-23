@@ -134,7 +134,9 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     }
     if (huart->Instance == USART2)
     {
-        HAL_UART_Transmit(&huart4, NUC_Uart_Rx_Buff, strlen(NUC_Uart_Rx_Buff), HAL_MAX_DELAY); //实时监听数据
+        HAL_UART_Transmit(&huart4, NUC_Uart_Rx_Buff, 10, HAL_MAX_DELAY); //实时监听数据
+        // HAL_UART_Transmit(&huart4, "\n", 1, HAL_MAX_DELAY);
+        //HAL_UART_Transmit(&huart4, "\n", 1, HAL_MAX_DELAY);
         // if (strcmp(NUC_Uart_Rx_Buff, "reset") == 0) //串口调试，复位单片机
         // {
         //     uint8_t *rsp = "\r\nSystem reset now...\r\n";
@@ -149,7 +151,6 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
 #ifdef modbus
         HAL_UART_Transmit(&huart5, NUC_Uart_Rx_Buff, Size, HAL_MAX_DELAY);
 #endif
-
         HAL_UARTEx_ReceiveToIdle_DMA(&huart2, NUC_Uart_Rx_Buff, LARGE_SIZE);
         __HAL_DMA_DISABLE_IT(&hdma_usart2_rx, DMA_IT_HT);
         //HAL_UART_Transmit(&huart2, "nextDMA", 8, HAL_MAX_DELAY); //调试用
@@ -158,6 +159,9 @@ void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
     if (huart->Instance == UART4)
     {
         Task_Flag = 2;
+        HAL_UART_Transmit(&huart4, Daplink_Rx_Buff, 10, HAL_MAX_DELAY); //实时监听数据
+        // HAL_UART_Transmit(&huart4, "\n", 1, HAL_MAX_DELAY);
+
         HAL_UARTEx_ReceiveToIdle_DMA(&huart4, Daplink_Rx_Buff, LARGE_SIZE);
         __HAL_DMA_DISABLE_IT(&hdma_uart4_rx, DMA_IT_HT);
     }
@@ -172,7 +176,6 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 
         if (rxHeader.StdId == 0x060)
         {
-
                 unpack_can_float(rxData, &DT35_Data[0]);
         }
         else if (rxHeader.StdId == 0x061)

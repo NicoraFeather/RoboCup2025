@@ -37,9 +37,9 @@ int crc32_check(uint8_t *frame, size_t data_len)
                         ((uint32_t) frame[data_len + 4] << 24);
 
     uint32_t calc_crc = crc32(frame, data_len + 1); // 计算 CRC，包含帧头和数据部分
-    uint8_t message[32] = {0};
-    sprintf(message, "%08"PRIX32, calc_crc);
-    HAL_UART_Transmit(&huart4, message, strlen(message), HAL_MAX_DELAY); //调试用
+    // uint8_t message[32] = {0};
+    // sprintf(message, "%08"PRIX32"\n", calc_crc); //回传CRC
+    // HAL_UART_Transmit(&huart4, message, strlen(message), HAL_MAX_DELAY); //调试用
     if (calc_crc == recv_crc)
     {
         return 1;
@@ -64,6 +64,7 @@ void USART_Parse_Command(uint8_t *command)
             {
                 //HAL_UART_Transmit(&huart2, "Test_OK", 9, HAL_MAX_DELAY);
                 //对取出的cmd进行小端序重排，得到一般的uint32_t 类型数据
+                //HAL_UART_Transmit(&huart4, "CRCOK\n", 6, HAL_MAX_DELAY);
                 uint32_t data;
                 memcpy(&data, command + 1, 4); //取出32位数据
                 Task_Parse(data);
@@ -77,7 +78,7 @@ void USART_Parse_Command(uint8_t *command)
         {
             if (crc32_check(command, 6) == 1)
             {
-                HAL_UART_Transmit(&huart4, "CRCOK", 5, HAL_MAX_DELAY);
+                HAL_UART_Transmit(&huart4, "CRCOK\n", 6, HAL_MAX_DELAY);
                 memcpy(&C_Queue, command + 1, 6); //取出6个数组数据
                 Queue_Parse(C_Queue);
             }
@@ -96,7 +97,7 @@ void Queue_Parse(uint8_t *data)
     }
     HAL_Delay(100); //等待屏幕刷新完成
     HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY); //ACK
-    HAL_UART_Transmit(&huart4, "Irrigation_Complete_", 21, HAL_MAX_DELAY); //ACK
+   // HAL_UART_Transmit(&huart4, "Irrigation_Complete_", 21, HAL_MAX_DELAY); //ACK
 }
 
 void Task_Parse(uint32_t data)
@@ -159,7 +160,7 @@ void Task_Parse(uint32_t data)
         }
         HAL_Delay(100); //等待屏幕刷新完成
         HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY); //ACK
-        HAL_UART_Transmit(&huart4, "Irrigation_Complete_", 21, HAL_MAX_DELAY); //ACK
+      //  HAL_UART_Transmit(&huart4, "Irrigation_Complete_\n", 22, HAL_MAX_DELAY); //ACK
     } else
     {
         //index_UART ++;
@@ -182,11 +183,19 @@ void Task_Parse(uint32_t data)
         {
             state = DROUGHT_NONE;
         }
+        uint8_t message[16] = {0};
+        if (direction == 0)
+            sprintf(message, "%d left\n", (uint8_t)state);
+        else
+            sprintf(message, "%d right\n", (uint8_t)state);
+        HAL_UART_Transmit(&huart4, message, strlen(message), HAL_MAX_DELAY);
+        memset(message, 0, sizeof(message));
+
         Speaker_Active(state); //语音播报
         HAL_Delay(250);
         Speaker_Reset();
 
-        int deg = (DT35_Data[direction] - 0.14) / 0.027 / 3.14 * 180; //由DT35测得的距离换算成角度，后续还要加上距离
+        int deg = (DT35_Data[direction] - 0.17) / 0.027 / 3.14 * 180; //由DT35测得的距离换算成角度，后续还要加上距离
         if (deg > 460) deg = 460; //最大转动角度限制
         if (deg < 0) deg = 0; //最小转动角
         C610_Control_UART(direction, deg);
@@ -209,7 +218,7 @@ void Task_Parse(uint32_t data)
         // HAL_UART_Transmit(&huart2, msg, strlen(msg), HAL_MAX_DELAY);
         HAL_Delay(t_base / 2); // 在收回之前发送ACK
         HAL_UART_Transmit(&huart2, "Irrigation_Complete", 20, HAL_MAX_DELAY);
-        HAL_UART_Transmit(&huart4, "Irrigation_Complete_", 21, HAL_MAX_DELAY);
+       // HAL_UART_Transmit(&huart4, "Irrigation_Complete_\n", 22, HAL_MAX_DELAY);
     }
 }
 
@@ -232,6 +241,14 @@ CRC 5D5C8D68
 再次小端重排
 2B F4 30 00 00 68 8D 5C 5D 2A
 
+01111101 01010100 00000000 00000000
+00000000 00000000 00101010 10111110
+0x00002ABE
+小端重排
+2B BE 2A 00 00
+CRC B8441397
+再次小端重排
+2B BE 2A 00 00 97 13 44 88
 
 A区data
 00000011 10001110 00000000 00000000
@@ -276,7 +293,12 @@ CRC 1748E2AB
 CRC A7 32 6E 09
 再次小端重排
 2B 0B 00 00 00 09 6E 32 A7 2A
-
+左一般
+10010000 00000000 00000000 00000000
+000000   00001001
+2B 09 00 00 00
+0D3BA682
+2B 09 00 00 00 82 A6 3B 0D 2A
 左轻微
 10000000 00000000 00000000 00000000
 真正的uint32_t数据
